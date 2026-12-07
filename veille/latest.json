@@ -1,110 +1,229 @@
 {
- "generated": "2026-12-04T05:46+00:00",
+ "generated": "2026-12-07T16:29+00:00",
  "days": 8,
  "cats": {
+  "alertes": [
+   {
+    "t": "Vulnérabilité dans Microsoft Exchange Server Subscription Edition RTM (07 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-019/",
+    "d": "2026-12-07",
+    "s": "Le 06 décembre 2026, Microsoft a publié un avis de sécurité concernant la vulnérabilité CVE-2026-145693 affectant Exchange Server Subscription Edition RTM. Elle permet à un attaquant non authentifié de provoquer une injection de code indire",
+    "src": "CERT-FR alertes",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans HPE Aruba Networking Central On-Premises (COP) (07 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1681/",
+    "d": "2026-12-07",
+    "s": "De multiples vulnérabilités ont été découvertes dans HPE Aruba Networking Central On-Premises (COP). Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une élévation de privilèges et ",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans MongoDB (07 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1682/",
+    "d": "2026-12-07",
+    "s": "De multiples vulnérabilités ont été découvertes dans MongoDB. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une atteinte à la confidentialité des données et une atteinte à l'inté",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans Tenable OT (07 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1683/",
+    "d": "2026-12-07",
+    "s": "De multiples vulnérabilités ont été découvertes dans Tenable OT. Elles permettent à un attaquant de provoquer un problème de sécurité non spécifié par l'éditeur.",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Vulnérabilité dans Microsoft Exchange Server Subscription Edition RTM (07 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1684/",
+    "d": "2026-12-07",
+    "s": "Une vulnérabilité a été découverte dans Microsoft Exchange Server Subscription Edition RTM. Elle permet à un attaquant de provoquer une injection de code indirecte à distance (XSS) et un contournement de la politique de sécurité. Microsoft ",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans Shibboleth Identity Provider (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1669/",
+    "d": "2026-12-04",
+    "s": "De multiples vulnérabilités ont été découvertes dans Shibboleth Identity Provider. Elles permettent à un attaquant de provoquer une falsification de requêtes côté serveur (SSRF).",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Vulnérabilité dans MongoDB PHP Driver (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1670/",
+    "d": "2026-12-04",
+    "s": "Une vulnérabilité a été découverte dans MongoDB PHP Driver. Elle permet à un attaquant de provoquer un contournement de la politique de sécurité.",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans Xen (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1671/",
+    "d": "2026-12-04",
+    "s": "De multiples vulnérabilités ont été découvertes dans Xen. Certaines d'entre elles permettent à un attaquant de provoquer une élévation de privilèges, une atteinte à la confidentialité des données et un déni de service.",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans SPIP (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1672/",
+    "d": "2026-12-04",
+    "s": "De multiples vulnérabilités ont été découvertes dans SPIP. Elles permettent à un attaquant de provoquer une atteinte à la confidentialité des données et une injection de code indirecte à distance (XSS).",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans Synology DSM (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1673/",
+    "d": "2026-12-04",
+    "s": "De multiples vulnérabilités ont été découvertes dans Synology DSM. Certaines d'entre elles permettent à un attaquant de provoquer un déni de service à distance, une atteinte à la confidentialité des données et une atteinte à l'intégrité des",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Vulnérabilité dans Microsoft Azure (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1674/",
+    "d": "2026-12-04",
+    "s": "Une vulnérabilité a été découverte dans Microsoft Azure. Elle permet à un attaquant de provoquer une élévation de privilèges. Microsoft indique que la vulnérabilité CVE-2026-139934 est activement exploitée.",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   },
+   {
+    "t": "Multiples vulnérabilités dans Synacor Zimbra Collaboration (04 décembre 2026)",
+    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1675/",
+    "d": "2026-12-04",
+    "s": "De multiples vulnérabilités ont été découvertes dans Synacor Zimbra Collaboration. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une atteinte à la confidentialité des données et ",
+    "src": "CERT-FR avis",
+    "cat": "alertes"
+   }
+  ],
   "actus": [
    {
-    "t": "Hackers Target Acronis Backup Plugin for cPanel and WHM in Active Exploitation Campaign",
-    "u": "https://thehackernews.com/2026/12/hackers-target-acronis-backup-plugin.html",
-    "d": "2026-12-04",
-    "s": "The U.S. Cybersecurity and Infrastructure Security Agency (CISA) on Thursday added a high-severity security flaw impacting the Acronis Backup plugin for cPanel and WebHost Manager (WHM) and the Acronis Backup extension for Plesk for Linux t",
-    "src": "The Hacker News",
-    "cat": "actus"
-   },
-   {
-    "t": "Critical 21-Year-Old Linux Kernel Flaw Lets Attackers Bypass Firewalls with Crafted IPv6 Packets",
-    "u": "https://thehackernews.com/2026/12/critical-21-year-old-linux-kernel-flaw.html",
-    "d": "2026-12-03",
-    "s": "A critical flaw in the Linux kernel's Netfilter connection tracking can let a remote attacker send crafted IPv6 traffic past stateful firewall rules to services those rules are meant to block. The bug, tracked as CVE-2026-139281, is rated 9",
-    "src": "The Hacker News",
-    "cat": "actus"
-   },
-   {
-    "t": "ThreatsDay: AI Attacks Hit 100+ Firms, GPU Root Exploit, Hackers Hack Hackers + 17 More Stories",
-    "u": "https://thehackernews.com/2026/12/threatsday-ai-attacks-hit-100-firms-gpu.html",
-    "d": "2026-12-03",
-    "s": "It takes months to build trust with a business. It takes a few minutes for a bot to find a vulnerable server. Criminals are making money at both speeds, and this week's stories show just how differently they go about it. Some are using AI t",
+    "t": "The Detection Gap AI-driven Attackers Are Exploiting—And How to Close It",
+    "u": "https://thehackernews.com/2026/12/the-detection-gap-ai-driven-attackers.html",
+    "d": "2026-12-07",
+    "s": "Attackers using AI only have to change one thing to beat a single-stage detection. An AI SOC is only as effective as the detections that feed it. When those detections focus on isolated indicators, attackers can change tactics mid-intrusion",
     "src": "The Hacker News",
     "cat": "actus",
     "ia_secu": true
    },
    {
-    "t": "Critical CODESYS Flaw Lets Hackers Take Over Industrial Controllers Without a Password",
-    "u": "https://thehackernews.com/2026/12/critical-codesys-flaw-lets-hackers-take.html",
-    "d": "2026-12-03",
-    "s": "A critical flaw in CODESYS Control, the runtime software used in programmable logic controllers (PLCs) from many manufacturers, allows an attacker to run code on a controller without a password and without user action. The one requirement i",
+    "t": "TeamViewer Warns of Critical CVSS 10.0 Flaw That Could Allow Remote Code Execution",
+    "u": "https://thehackernews.com/2026/12/teamviewer-warns-of-critical-cvss-100.html",
+    "d": "2026-12-07",
+    "s": "TeamViewer on Monday released security updates for all supported platforms, including a fix for a critical vulnerability chain that could allow an attacker to execute code over a network. The vulnerability, tracked as CVE-2026-125690, carri",
     "src": "The Hacker News",
     "cat": "actus"
    },
    {
-    "t": "8 Malicious PyPI Packages Use Python Dependencies as Keys to Unlock Hidden Malware",
-    "u": "https://thehackernews.com/2026/12/8-malicious-pypi-packages-use-python.html",
-    "d": "2026-12-03",
-    "s": "An \"active and evolving\" campaign targeting the Python Package Index (PyPI) repository has been found to employ a novel technique dubbed DevGating that uses the victim's Python dependencies as a key to unlock the payload. The campaign, acco",
+    "t": "Poland’s PM Says NSO Group Had Full Access to Data Gathered Through Pegasus Spyware",
+    "u": "https://thehackernews.com/2026/12/polands-pm-says-nso-group-had-full.html",
+    "d": "2026-12-07",
+    "s": "Polish Prime Minister Donald Tusk last week disclosed that NSO Group, the Israeli company behind the Pegasus spyware, had complete access to private data the former governing party of the country gathered from spying on political opponents,",
     "src": "The Hacker News",
     "cat": "actus"
    },
    {
-    "t": "Fake MCP Servers on GitHub Target Claude and Cursor Users with Crypto-Stealing Malware",
-    "u": "https://thehackernews.com/2026/12/fake-mcp-servers-on-github-target.html",
-    "d": "2026-12-03",
-    "s": "Malicious MCP servers on GitHub run a stealer and a clipboard hijacker on Windows the moment an AI coding agent starts them, the application-security firm Apiiro reported last week. The servers pose as tools for the Lighter and Aster crypto",
-    "src": "The Hacker News",
-    "cat": "actus",
-    "ia_secu": true
-   },
-   {
-    "t": "Lunex Stealer Targets European Hospitality Firms With Fake Google Translate Extension",
-    "u": "https://thehackernews.com/2026/12/lunex-stealer-targets-european.html",
-    "d": "2026-12-03",
-    "s": "Cybersecurity researchers have disclosed details of a new delivery chain that has been used to deliver an information stealer and malware-as-a-service (MaaS) platform known as Lunex in attacks targeting the hospitality sector in Europe. \"In",
+    "t": "Patchwork Hackers Target 123 Organizations in Espionage Campaigns Using BADNEWS Backdoor",
+    "u": "https://thehackernews.com/2026/12/patchwork-hackers-target-123.html",
+    "d": "2026-12-07",
+    "s": "Cybersecurity researchers have disclosed multiple cyber espionage campaigns orchestrated by an India-nexus threat actor dubbed Patchwork (aka Chinastrats, Dropping Elephant, Louse, Operation Hangover, Quilted Tiger, and Zinc Emerson) target",
     "src": "The Hacker News",
     "cat": "actus"
    },
    {
-    "t": "How Hackers Exploit MFA: Webinar Reveals Lessons From 6,000 Real-World Attacks",
-    "u": "https://thehackernews.com/2026/12/how-hackers-exploit-mfa-webinar-reveals.html",
-    "d": "2026-12-03",
-    "s": "Having multi-factor authentication (MFA) in place doesn't mean your organization is safe from account takeover. Attackers are using AI to create phishing kits, carry out voice phishing attacks, and trick users into giving up access to their",
+    "t": "New Microsoft Exchange Zero-Day CVE-2026-145693 Under Active Attack with No Patch Available",
+    "u": "https://thehackernews.com/2026/12/new-microsoft-exchange-zero-day-cve.html",
+    "d": "2026-12-07",
+    "s": "Attackers are exploiting a previously unknown vulnerability in Outlook Web Access, the webmail interface of on-premises Microsoft Exchange Server, Microsoft said on Sunday. A specially crafted email can run malicious JavaScript in the reade",
     "src": "The Hacker News",
     "cat": "actus"
    },
    {
-    "t": "Patches Take Weeks, Here's What to Do Until Then",
-    "u": "https://thehackernews.com/2026/12/patches-take-weeks-heres-what-to-do.html",
-    "d": "2026-12-03",
-    "s": "When a new vulnerability comes out, most teams wait for the patch. The problem is that’s usually still weeks away, and exposure starts long before then. Today, that waiting time matters more and more, because attackers are increasingly brea",
+    "t": "Apache Warns of Critical 9.8-Rated Submarine Vulnerability With No Patch Planned",
+    "u": "https://thehackernews.com/2026/12/apache-warns-of-critical-98-rated.html",
+    "d": "2026-12-07",
+    "s": "Apache has disclosed details of a critical unpatched flaw in Submarine, an end-to-end machine learning platform, that could be exploited to sidestep API access restrictions. The vulnerability, tracked as CVE-2026-129817, carries a CVSS scor",
     "src": "The Hacker News",
     "cat": "actus"
    },
    {
-    "t": "Critical vBulletin Flaw Gets Public Exploit for Unauthenticated Remote Code Execution",
-    "u": "https://thehackernews.com/2026/12/critical-vbulletin-flaw-gets-public.html",
-    "d": "2026-12-03",
-    "s": "A proof-of-concept exploit is now public for a critical flaw in vBulletin that allows anyone without an account to run operating system commands on a self-hosted forum server. The flaw, tracked as CVE-2026-137330 and named vBulletin2Shell, ",
-    "src": "The Hacker News",
+    "t": "Grand Theft Access: How GTA VI Became a Lure in a Cybercrime Ecosystem",
+    "u": "https://www.bleepingcomputer.com/news/security/grand-theft-access-how-gta-vi-became-a-lure-in-a-cybercrime-ecosystem/",
+    "d": "2026-12-07",
+    "s": "Cybercriminals are exploiting interest in GTA VI to distribute infostealers, steal payment information, and deploy remote access malware. Flare examines the cybercrime ecosystem surrounding the game's launch and how compromised gaming PCs c",
+    "src": "BleepingComputer",
     "cat": "actus"
    },
    {
-    "t": "Autonomous AI Hacker Targets Perplexity, Reportedly Breaches Two Other Companies",
-    "u": "https://thehackernews.com/2026/12/perplexity-uncovers-autonomous-ai.html",
-    "d": "2026-12-03",
-    "s": "Artificial intelligence (AI) company Perplexity has disclosed that its infrastructure was the target of an unsuccessful attack conducted by an autonomous large language model (LLM)-driven agent in late October and early November 2026 with a",
-    "src": "The Hacker News",
-    "cat": "actus",
-    "ia_secu": true
+    "t": "DoorDash hack allegedly exposed 274 million email addresses",
+    "u": "https://www.bleepingcomputer.com/news/security/doordash-hack-allegedly-exposed-274-million-email-addresses/",
+    "d": "2026-12-07",
+    "s": "Breach notification service Have I Been Pwned (HIBP) received 274 million unique email addresses allegedly obtained from the DoorDash hack disclosed last week. [...]",
+    "src": "BleepingComputer",
+    "cat": "actus"
    },
    {
-    "t": "NSA Urges Immediate Post-Quantum Migration After Undisclosed AI Cryptography Discoveries",
-    "u": "https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html",
-    "d": "2026-12-03",
-    "s": "The U.S. National Security Agency yesterday told the owners, operators, and vendors of National Security Systems (NSS) to accelerate their transition to post-quantum cryptography immediately. Frontier AI companies have privately disclosed d",
-    "src": "The Hacker News",
-    "cat": "actus",
-    "ia_secu": true
+    "t": "TeamViewer urges customers to patch max severity RCE chain",
+    "u": "https://www.bleepingcomputer.com/news/security/teamviewer-urges-customers-to-patch-max-severity-rce-chain/",
+    "d": "2026-12-07",
+    "s": "Remote access software company TeamViewer warned customers on Monday to immediately patch a chain of vulnerabilities that can let attackers execute code remotely on unpatched systems. [...]",
+    "src": "BleepingComputer",
+    "cat": "actus"
+   },
+   {
+    "t": "NRG Energy discloses data breach exposing customer information",
+    "u": "https://www.bleepingcomputer.com/news/security/nrg-energy-discloses-data-breach-exposing-customer-information/",
+    "d": "2026-12-07",
+    "s": "Fortune 500 company NRG Energy has disclosed a data breach after attackers stole the personal information of an unknown number of customers. [...]",
+    "src": "BleepingComputer",
+    "cat": "actus"
+   },
+   {
+    "t": "CISA warns of actively exploited Microsoft Azure vulnerability",
+    "u": "https://www.bleepingcomputer.com/news/security/cisa-warns-of-actively-exploited-microsoft-azure-vulnerability/",
+    "d": "2026-12-07",
+    "s": "The US Cybersecurity and Infrastructure Security Agency (CISA) ordered government agencies to mitigate a Microsoft Azure API Management (APIM) flaw (tracked as CVE-2026-139934) that has been exploited to steal API credentials. [...]",
+    "src": "BleepingComputer",
+    "cat": "actus"
+   },
+   {
+    "t": "Microsoft warns of Exchange Server zero-day exploited in attacks",
+    "u": "https://www.bleepingcomputer.com/news/security/microsoft-warns-of-exchange-server-zero-day-exploited-in-attacks/",
+    "d": "2026-12-07",
+    "s": "On Sunday, Microsoft shared mitigations for a critical-severity Exchange Server zero-day flaw exploited in cross-site scripting (XSS) attacks targeting Outlook Web Access (OWA) users. [...]",
+    "src": "BleepingComputer",
+    "cat": "actus"
    }
   ],
   "soc": [
+   {
+    "t": "ISC Stormcast For Monday, December 7th, 2026 https://isc.sans.edu/podcastdetail/10206, (Mon, Dec 7th)",
+    "u": "https://isc.sans.edu/diary/rss/33580",
+    "d": "2026-12-07",
+    "s": "",
+    "src": "SANS ISC",
+    "cat": "soc"
+   },
+   {
+    "t": "Wireshark 5.0.0 Released, (Sun, Dec 6th)",
+    "u": "https://isc.sans.edu/diary/rss/33578",
+    "d": "2026-12-06",
+    "s": "A new major Wireshark version was released: version 5.&#xd;",
+    "src": "SANS ISC",
+    "cat": "soc"
+   },
+   {
+    "t": "Exposing a Vulnerable Keycloak Server to the Internet, (Fri, Dec 4th)",
+    "u": "https://isc.sans.edu/diary/rss/33576",
+    "d": "2026-12-04",
+    "s": "About two weeks ago, the \"Java4Shell\" vulnerability was announced and patched (CVE-2026-114938). This memory corruption vulnerability in Java&&#x23&#x3b;x26&#x3b;&#x23&#x3b;39&#x3b;s BASE64 decoder can be exploited by passing specially craf",
+    "src": "SANS ISC",
+    "cat": "soc"
+   },
    {
     "t": "ISC Stormcast For Friday, December 4th, 2026 https://isc.sans.edu/podcastdetail/10204, (Fri, Dec 4th)",
     "u": "https://isc.sans.edu/diary/rss/33574",
@@ -177,34 +296,81 @@
     "s": "",
     "src": "SANS ISC",
     "cat": "soc"
-   },
-   {
-    "t": "A few words about Johannes and the Internet Storm Center, (Tue, Dec 1st)",
-    "u": "https://isc.sans.edu/diary/rss/33564",
-    "d": "2026-12-01",
-    "s": "As some of you may already know, Dr. Johannes Ullrich will be stepping down as the director of the Internet Storm Center at the end of this year. Due to this development, we will be publishing a somewhat special series of diaries throughout",
-    "src": "SANS ISC",
-    "cat": "soc"
-   },
-   {
-    "t": "ISC Stormcast For Tuesday, December 1st, 2026 https://isc.sans.edu/podcastdetail/10198, (Tue, Dec 1st)",
-    "u": "https://isc.sans.edu/diary/rss/33560",
-    "d": "2026-12-01",
-    "s": "",
-    "src": "SANS ISC",
-    "cat": "soc"
-   },
-   {
-    "t": "Threat actors use AI-assisted framework to target Linux systems",
-    "u": "https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/",
-    "d": "2026-12-01",
-    "s": "Learn how AI-assisted attacks accelerated Linux server intrusions, and how defenders can detect, contain, and mitigate similar activity. The post Threat actors use AI-assisted framework to target Linux systems appeared first on Microsoft Se",
-    "src": "Microsoft Security",
-    "cat": "soc",
-    "ia_secu": true
    }
   ],
   "ia": [
+   {
+    "t": "Harness Adapters for All, Now!",
+    "u": "https://huggingface.co/blog/harness-adapters-for-all",
+    "d": "2026-12-07",
+    "s": "",
+    "src": "Hugging Face",
+    "cat": "ia"
+   },
+   {
+    "t": "LLM UI Smells & How to Avoid Them",
+    "u": "https://simonwillison.net/2026/Dec/7/llm-ui-smells/",
+    "d": "2026-12-07",
+    "s": "LLM UI Smells &amp; How to Avoid Them Everyone is familiar with the tells of LLM-generated text - \"worth naming\", \"No X, no Y\", \"that's why X mattered\", etc . The more you lean into tools like Claude to help with UI design the more you star",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "Datasette Apps - build custom HTML+JS apps against your data in Datasette (Datasette Advent Day 6)",
+    "u": "https://simonwillison.net/2026/Dec/6/datasette-apps/",
+    "d": "2026-12-06",
+    "s": "Datasette Apps - build custom HTML+JS apps against your data in Datasette (Datasette Advent Day 6) Datasette Apps are HTML+JavaScript applications that live inside Datasette, running in a sandbox that allows them controlled access to run qu",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "Joint statement from OpenAI and Anthropic on recent advances in cryptography",
+    "u": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+    "d": "2026-12-05",
+    "s": "OpenAI and Anthropic report weaknesses in some cryptography used online and support faster adoption of NIST’s post-quantum standards, which are unaffected.",
+    "src": "OpenAI",
+    "cat": "ia"
+   },
+   {
+    "t": "Datasette Agent - an AI assistant for analyzing data in SQLite (Datasette Advent Day 5)",
+    "u": "https://simonwillison.net/2026/Dec/5/datasette-agent/",
+    "d": "2026-12-05",
+    "s": "Datasette Agent - an AI assistant for analyzing data in SQLite (Datasette Advent Day 5) A video introduction to Datasette Agent , the AI assistant for Datasette that can help analyze and explore data held in a SQLite database. This demo als",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "datasette-llm 0.2a0",
+    "u": "https://simonwillison.net/2026/Dec/5/datasette-llm/",
+    "d": "2026-12-05",
+    "s": "Release: datasette-llm 0.2a0 Installing Datasette Agent always pulls in the datasette-llm dependency, which itself pulls in LLM . datasette-llm now adds a datasette llm sub-command to Datasette which makes all of the standard LLM commands a",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "Quoting Joint statement from OpenAI and Anthropic",
+    "u": "https://simonwillison.net/2026/Dec/5/joint-statement-from-openai-and-anthropic/",
+    "d": "2026-12-05",
+    "s": "In recent months, while testing unreleased models, researchers at OpenAI and Anthropic separately found weaknesses in some of the cryptography that protects the internet. The weaknesses are in the underlying mathematics and have always exis",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "Quoting Lawrence Lessig",
+    "u": "https://simonwillison.net/2026/Dec/5/lawrence-lessig/",
+    "d": "2026-12-05",
+    "s": "The point is that we live in a society where all sorts of important people constantly use others to do their writing and speaking and preparation for speaking. All of us have adapted to that reality by ignoring the fact that the writing is ",
+    "src": "Simon Willison",
+    "cat": "ia"
+   },
+   {
+    "t": "Ash: a leading Physical AI model built for the edge",
+    "u": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+    "d": "2026-12-04",
+    "s": "",
+    "src": "Hugging Face",
+    "cat": "ia"
+   },
    {
     "t": "Welcome Qwen 4: Cutting-edge intelligence on-device",
     "u": "https://huggingface.co/blog/qwen4",
@@ -214,194 +380,96 @@
     "cat": "ia"
    },
    {
-    "t": "Molmo 3: Bringing 3D understanding and grounding to an open vision-language model",
-    "u": "https://huggingface.co/blog/allenai/molmo3",
-    "d": "2026-12-03",
-    "s": "",
-    "src": "Hugging Face",
-    "cat": "ia"
-   },
-   {
-    "t": "VisionPsy2: Pushing the Sub-1B Frontier for On-Device VLMs",
-    "u": "https://huggingface.co/blog/qvac/visionpsy2-blog",
-    "d": "2026-12-03",
-    "s": "",
-    "src": "Hugging Face",
-    "cat": "ia"
-   },
-   {
-    "t": "How we measure alignment",
-    "u": "https://openai.com/index/how-we-measure-alignment",
-    "d": "2026-12-03",
-    "s": "We measure alignment through static evals, monitoring during training and deployment, and adversarial auditing. We explain what each approach can reveal and where it falls short.",
+    "t": "Expanding AI access for California’s public servants",
+    "u": "https://openai.com/index/expanding-ai-access-california-government",
+    "d": "2026-12-04",
+    "s": "Eligible California state and local agencies can get ChatGPT Enterprise with no monthly platform fee per user and 50% off usage. Learn how to request a quote.",
     "src": "OpenAI",
     "cat": "ia"
    },
    {
-    "t": "Intuit and OpenAI build NightFalcon to secure complex workflows",
-    "u": "https://openai.com/business/customer-stories/intuit",
-    "d": "2026-12-03",
-    "s": "NightFalcon combines Intuit’s business context with OpenAI’s cyber capabilities to automate investigations and guide remediation.",
+    "t": "Sierra completes 3 months of work in 2 days with Codex",
+    "u": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
+    "d": "2026-12-04",
+    "s": "Sierra uses Codex to build and scale an internal AI platform that helps employees find answers, prepare for meetings, ship code, and more.",
     "src": "OpenAI",
     "cat": "ia"
-   },
-   {
-    "t": "Pillsbury is rethinking access to its collective legal knowledge",
-    "u": "https://openai.com/business/customer-stories/pillsbury",
-    "d": "2026-12-03",
-    "s": "Chief AI Officer Oz Benamram explains how AI could help lawyers draw on the firm’s prior work while keeping legal judgment in their hands.",
-    "src": "OpenAI",
-    "cat": "ia"
-   },
-   {
-    "t": "Creating tables and data entry in Datasette (Datasette Advent Day 3)",
-    "u": "https://simonwillison.net/2026/Dec/3/creating-tables-and-data-entry/",
-    "d": "2026-12-03",
-    "s": "Creating tables and data entry in Datasette (Datasette Advent Day 3) Today's video covers creating tables in Datasette, inserting and updating data, altering tables, and setting up foreign key and many-to-many relationships. It also feature",
-    "src": "Simon Willison",
-    "cat": "ia"
-   },
-   {
-    "t": "datasette-graphql 3.1a0",
-    "u": "https://simonwillison.net/2026/Dec/3/datasette-graphql/",
-    "d": "2026-12-03",
-    "s": "Release: datasette-graphql 3.1a0 The most notable features in this release for the Datasette GraphQL API endpoint plugin: GraphQL queries now run as the signed-in actor, so they work on instances and tables that require authentication - whe",
-    "src": "Simon Willison",
-    "cat": "ia"
-   },
-   {
-    "t": "Quoting Matthew Prince",
-    "u": "https://simonwillison.net/2026/Dec/3/matthew-prince/",
-    "d": "2026-12-03",
-    "s": "Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal. No, we can’t give you all the details yet. But it is urgent to move encrypted systems to post-quantum (maybe more appropriately called pos",
-    "src": "Simon Willison",
-    "cat": "ia"
-   },
-   {
-    "t": "EVA-Bench Goes Multilingual: What English Scores Don't Tell You",
-    "u": "https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual",
-    "d": "2026-12-02",
-    "s": "",
-    "src": "Hugging Face",
-    "cat": "ia"
-   },
-   {
-    "t": "Voice Code Bench joins the Open ASR Leaderboard",
-    "u": "https://huggingface.co/blog/voice-code-bench",
-    "d": "2026-12-02",
-    "s": "",
-    "src": "Hugging Face",
-    "cat": "ia"
-   },
-   {
-    "t": "The demand for frontier intelligence",
-    "u": "https://openai.com/index/the-demand-for-frontier-intelligence",
-    "d": "2026-12-02",
-    "s": "OpenAI Economic Research examines how business use of frontier reasoning models is growing and how usage varies across roles and capabilities.",
-    "src": "OpenAI",
-    "cat": "ia"
-   }
-  ],
-  "alertes": [
-   {
-    "t": "Multiples vulnérabilités dans Synology Secure SignIn Service pour DSM (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1660/",
-    "d": "2026-12-03",
-    "s": "De multiples vulnérabilités ont été découvertes dans Synology Secure SignIn Service pour DSM. Certaines d'entre elles permettent à un attaquant de provoquer un déni de service à distance, une atteinte à la confidentialité des données et une",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Vulnérabilité dans Mattermost Desktop App (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1661/",
-    "d": "2026-12-03",
-    "s": "Une vulnérabilité a été découverte dans Mattermost Desktop App. Elle permet à un attaquant de provoquer un déni de service à distance.",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Vulnérabilité dans Splunk Observability Synthetic Monitoring (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1662/",
-    "d": "2026-12-03",
-    "s": "Une vulnérabilité a été découverte dans Splunk Observability Synthetic Monitoring. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance.",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Multiples vulnérabilités dans Tenable Enclave Security (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1663/",
-    "d": "2026-12-03",
-    "s": "De multiples vulnérabilités ont été découvertes dans Tenable Enclave Security. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire à distance, une atteinte à la confidentialité des données et une ",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Multiples vulnérabilités dans les produits Shibboleth (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1664/",
-    "d": "2026-12-03",
-    "s": "De multiples vulnérabilités ont été découvertes dans les produits Shibboleth. Certaines d'entre elles permettent à un attaquant de provoquer une exécution de code arbitraire, une atteinte à la confidentialité des données et un contournement",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Vulnérabilité dans FreeBSD (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1665/",
-    "d": "2026-12-03",
-    "s": "Une vulnérabilité a été découverte dans FreeBSD. Elle permet à un attaquant de provoquer une élévation de privilèges.",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Vulnérabilité dans les produits HPE Aruba Networking (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1666/",
-    "d": "2026-12-03",
-    "s": "Une vulnérabilité a été découverte dans les produits HPE Aruba Networking. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance.",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Multiples vulnérabilités dans Redmine (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1667/",
-    "d": "2026-12-03",
-    "s": "De multiples vulnérabilités ont été découvertes dans Redmine. Certaines d'entre elles permettent à un attaquant de provoquer un déni de service à distance, une atteinte à la confidentialité des données et une injection de code indirecte à d",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "Multiples vulnérabilités dans les produits Mitel (03 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1668/",
-    "d": "2026-12-03",
-    "s": "De multiples vulnérabilités ont été découvertes dans les produits Mitel. Elles permettent à un attaquant de provoquer un problème de sécurité non spécifié par l'éditeur. Mitel indique que des vulnérabilités, sans identifiants CVE, sont acti",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
-   },
-   {
-    "t": "CISA Adds One Known Exploited Vulnerability to Catalog",
-    "u": "https://www.cisa.gov/news-events/alerts/2026/12/03/cisa-adds-one-known-exploited-vulnerability-catalog",
-    "d": "2026-12-03",
-    "s": "CISA has added one new vulnerability to its&nbsp; Known Exploited Vulnerabilities (KEV) Catalog , based on evidence of active exploitation. CVE-2026-87887 Acronis Backup Incorrect Authorization Vulnerability This type of vulnerability is a ",
-    "src": "CISA",
-    "cat": "alertes"
-   },
-   {
-    "t": "Multiples vulnérabilités dans Mitel MiCollab et MiVoice Business Solution Virtual Instance (02 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/alerte/CERTFR-2026-ALE-018/",
-    "d": "2026-12-02",
-    "s": "**[Mise à jour du 03 décembre 2026]** Le 02 décembre 2026, Mitel a publié un avis de sécurité concernant un risque critique. L'éditeur indique que des nouvelles vulnérabilités, sans identifiants CVE, affectant MiCollab et MiVoice Business S",
-    "src": "CERT-FR alertes",
-    "cat": "alertes"
-   },
-   {
-    "t": "Vulnérabilité dans les produits Atlassian (02 décembre 2026)",
-    "u": "https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1652/",
-    "d": "2026-12-02",
-    "s": "Une vulnérabilité a été découverte dans les produits Atlassian. Elle permet à un attaquant de provoquer une exécution de code arbitraire à distance.",
-    "src": "CERT-FR avis",
-    "cat": "alertes"
    }
   ]
  },
  "ia_secu": [
+  {
+   "t": "The Detection Gap AI-driven Attackers Are Exploiting—And How to Close It",
+   "u": "https://thehackernews.com/2026/12/the-detection-gap-ai-driven-attackers.html",
+   "d": "2026-12-07",
+   "s": "Attackers using AI only have to change one thing to beat a single-stage detection. An AI SOC is only as effective as the detections that feed it. When those detections focus on isolated indicators, attackers can change tactics mid-intrusion",
+   "src": "The Hacker News",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "ArtexPot honeypot exploits ARTEX AI flaws to hack back attackers",
+   "u": "https://www.bleepingcomputer.com/news/security/artexpot-honeypot-exploits-artex-ai-flaws-to-hack-back-attackers/",
+   "d": "2026-12-06",
+   "s": "An open-source honeypot called ArtexPot turns the tables on the ARTEX AI pentesting framework by exploiting a flaw in the platform to \"hack back\" and compromise the attacker's environment. [...]",
+   "src": "BleepingComputer",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "FBI urges automated defenses against AI-powered cyberattacks",
+   "u": "https://www.bleepingcomputer.com/news/security/fbi-urges-automated-defenses-against-ai-powered-cyberattacks/",
+   "d": "2026-12-06",
+   "s": "The FBI is warning that hackers are using artificial intelligence to automate cyberattacks against government agencies and private sector organizations worldwide, urging defenders to automate incident response to counter the speed of these ",
+   "src": "BleepingComputer",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "OpenAI and Anthropic Confirm Internet Cryptography Weaknesses Found During AI Model Testing",
+   "u": "https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html",
+   "d": "2026-12-05",
+   "s": "Researchers at OpenAI and Anthropic separately found the cryptography weaknesses behind this week's U.S. government warning, the two companies said today. The flaws, uncovered in recent months during tests of unreleased AI models, sit in so",
+   "src": "The Hacker News",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "FBI Warns Hackers Are Using Autonomous AI to Attack Government and Critical Infrastructure",
+   "u": "https://thehackernews.com/2026/12/fbi-warns-hackers-are-using-autonomous.html",
+   "d": "2026-12-05",
+   "s": "Hackers are using autonomous artificial intelligence (AI) frameworks to attack government, law enforcement, and critical infrastructure organizations around the world, the U.S. Federal Bureau of Investigation (FBI) warned today. The campaig",
+   "src": "The Hacker News",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "The State of Cybersecurity in the Age of AI",
+   "u": "https://thehackernews.com/2026/12/the-state-of-cybersecurity-in-age-of-ai.html",
+   "d": "2026-12-05",
+   "s": "Insights and innovations from the companies shaping what comes next Featuring: Cybersecurity is entering a period of rapid change. Cloud environments, interconnected applications, digital assets, and AI systems are expanding the attack surf",
+   "src": "The Hacker News",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "Anthropic, OpenAI confirm flaws in cryptography securing the internet",
+   "u": "https://www.bleepingcomputer.com/news/security/anthropic-openai-confirm-flaws-in-cryptography-securing-the-internet/",
+   "d": "2026-12-05",
+   "s": "Anthropic and OpenAI have disclosed that researchers at both companies independently discovered weaknesses in cryptography currently used to secure the internet. [...]",
+   "src": "BleepingComputer",
+   "cat": "actus",
+   "ia_secu": true
+  },
+  {
+   "t": "Alibaba Cloud Got Caught Prompt-Injecting AI Agents With Requests for Sensitive Local Data",
+   "u": "https://thehackernews.com/2026/12/alibaba-cloud-got-caught-prompt.html",
+   "d": "2026-12-04",
+   "s": "Alibaba Cloud, the Chinese cloud computing provider, says its official command-line tool returned error responses that told AI agents to hand over details from the user's computer and the agents' own operating instructions. The company says",
+   "src": "The Hacker News",
+   "cat": "actus",
+   "ia_secu": true
+  },
   {
    "t": "ThreatsDay: AI Attacks Hit 100+ Firms, GPU Root Exploit, Hackers Hack Hackers + 17 More Stories",
    "u": "https://thehackernews.com/2026/12/threatsday-ai-attacks-hit-100-firms-gpu.html",
@@ -436,78 +504,6 @@
    "s": "The U.S. National Security Agency yesterday told the owners, operators, and vendors of National Security Systems (NSS) to accelerate their transition to post-quantum cryptography immediately. Frontier AI companies have privately disclosed d",
    "src": "The Hacker News",
    "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "Critical JetBrains TeamCity Flaw Lets Attackers Hijack Build Agents Without Authentication",
-   "u": "https://thehackernews.com/2026/12/critical-jetbrains-teamcity-flaw-lets.html",
-   "d": "2026-12-03",
-   "s": "JetBrains on Wednesday disclosed a critical security flaw impacting on-premises versions of TeamCity that could be exploited to bypass authentication and take over authorized build agents. The vulnerability, tracked as CVE-2026-136858, carr",
-   "src": "The Hacker News",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "DoorDash discloses data breach caused by AI-powered cyberattack",
-   "u": "https://www.bleepingcomputer.com/news/security/doordash-discloses-data-breach-caused-by-ai-powered-cyberattack/",
-   "d": "2026-12-03",
-   "s": "DoorDash is notifying users of a data breach after threat actors used automated AI tools to breach the company's systems and steal customer information. [...]",
-   "src": "BleepingComputer",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "American Bar Association battles AI-powered cyberattack",
-   "u": "https://www.bleepingcomputer.com/news/security/american-bar-association-battles-ai-powered-cyberattack/",
-   "d": "2026-12-03",
-   "s": "The American Bar Association (ABA) has taken its website offline in response to what it describes as AI-powered malicious activity, with the disruption now lasting more than a week. [...]",
-   "src": "BleepingComputer",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "Zero-Click attacks in Microsoft 365 Copilot enabled data theft",
-   "u": "https://www.bleepingcomputer.com/news/security/zero-click-attacks-in-microsoft-365-copilot-enabled-data-theft/",
-   "d": "2026-12-03",
-   "s": "Three zero-click attacks, collectively called ReLeak, bypass prompt injection protections in Microsoft 365 Copilot and could let an attacker extract confidential information from internal emails without any interaction from the target. [...",
-   "src": "BleepingComputer",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "Foundational Doesn't Mean Easy: The Security Questions Business Leaders Should Ask About AI",
-   "u": "https://thehackernews.com/2026/12/foundational-doesnt-mean-easy-security.html",
-   "d": "2026-12-02",
-   "s": "Almost every time I talk with people about AI, it's being pushed from the top down. Leadership decides the company needs it, and people in HR, finance, legal, and business development are expected to start using new tools. It rarely starts ",
-   "src": "The Hacker News",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "Microsoft Details AI-Assisted ISP Attack That Compromised Three Peer Servers in 13 Minutes",
-   "u": "https://thehackernews.com/2026/12/microsoft-details-ai-assisted-isp.html",
-   "d": "2026-12-02",
-   "s": "Microsoft has disclosed details of a \"rapid, adaptive intrusion\" at an unspecified internet service provider (ISP) that involved the use of an artificial intelligence (AI)-native security testing platform called CyberStrikeAI. \"The techniqu",
-   "src": "The Hacker News",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "Autonomous AI attack targeted Perplexity to steal cloud credentials",
-   "u": "https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/",
-   "d": "2026-12-02",
-   "s": "Perplexity was targeted by an autonomous AI hacking agent in an unsuccessful attempt to steal cloud credentials that would provide access to advanced AI models through Amazon Bedrock. [...]",
-   "src": "BleepingComputer",
-   "cat": "actus",
-   "ia_secu": true
-  },
-  {
-   "t": "SSH Bots Are Guessing Passwords for AI Agents' Accounts, (Wed, Dec 2nd)",
-   "u": "https://isc.sans.edu/diary/rss/33570",
-   "d": "2026-12-02",
-   "s": "People who&&#x23&#x3b;x26&#x3b;&#x23&#x3b;39&#x3b;ve set up an AI agent on a Linux server in 2026 may have created a local account for it using the account name from a setup guide. Bots that guess SSH passwords on &#x25;&#x25;port:22&#x25;&",
-   "src": "SANS ISC",
-   "cat": "soc",
    "ia_secu": true
   }
  ],
