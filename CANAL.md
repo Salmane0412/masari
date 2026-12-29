@@ -60,37 +60,38 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 |---|---|---|---|
 | 1 | C2 — séance courte sur les versets difficiles | intégré | relu à `6490e77` |
 | 2 | P2 — page de C2 | branché | relu à `c83207d`, contient C2 |
-| 3 | C4 — export lisible dans Excel | accepté | relu à `e379b85` |
-| 4 | V5 — seconde relecture de la synchronisation | accepté | `f8196b2`, cas rejoués ; Claude corrige |
-| 5 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
-| 6 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
-| 7 | Q1 — dates et heures impossibles dans la saisie des tâches | accepté | relu à `51900e2` |
-| 8 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
-| 9 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
-| 10 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
-| 11 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
-| 12 | P5 — page de C5 | à prendre | `LOTS-2.md` |
-| 13 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
-| 14 | C3 — versets semblables | à prendre |  |
-| 15 | C6 — agenda | à prendre |  |
-| 16 | P6 — page de C6 | à prendre | `LOTS-2.md` |
-| 17 | C8 — finances par mois | à prendre |  |
-| 18 | P8 — page de C8 | à prendre | `LOTS-2.md` |
-| 19 | C10 — veille moins brute | à prendre |  |
-| 20 | C13 — questions BTL1 | à prendre |  |
-| 21 | C9 — repas | à prendre |  |
-| 22 | P9 — page de C9 | à prendre | `LOTS-2.md` |
-| 23 | C11 — cours, reprise et heures | à prendre |  |
-| 24 | P11 — page de C11 | à prendre | `LOTS-2.md` |
-| 25 | C12 — listes DNS | à prendre |  |
-| 26 | C14 — bilan de la semaine | à prendre | `LOTS-2.md` |
-| 27 | C15 — livres, reprise et notes | à prendre | `LOTS-2.md` |
-| 28 | C16 — compétence de la semaine | à prendre | `LOTS-2.md` |
-| 29 | C17 — repas possibles | à prendre | `LOTS-2.md`, après C9 |
-| 30 | C19 — français | à prendre | `LOTS-2.md`, après C13 |
-| 31 | C7 — jeûnes | à prendre |  |
-| 32 | C18 — héritage | à prendre | `LOTS-2.md` |
-| 33 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
+| 3 | C4 — export lisible dans Excel | intégré | relu à `e379b85` |
+| 4 | V6 — troisième relecture de la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
+| 5 | V5 — seconde relecture de la synchronisation | accepté | `f8196b2`, corrigé par Claude, voir V6 |
+| 6 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
+| 7 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
+| 8 | Q1 — dates et heures impossibles dans la saisie des tâches | intégré | relu à `51900e2` |
+| 9 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
+| 10 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
+| 11 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
+| 12 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
+| 13 | P5 — page de C5 | à prendre | `LOTS-2.md` |
+| 14 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
+| 15 | C3 — versets semblables | à prendre |  |
+| 16 | C6 — agenda | à prendre |  |
+| 17 | P6 — page de C6 | à prendre | `LOTS-2.md` |
+| 18 | C8 — finances par mois | à prendre |  |
+| 19 | P8 — page de C8 | à prendre | `LOTS-2.md` |
+| 20 | C10 — veille moins brute | à prendre |  |
+| 21 | C13 — questions BTL1 | à prendre |  |
+| 22 | C9 — repas | à prendre |  |
+| 23 | P9 — page de C9 | à prendre | `LOTS-2.md` |
+| 24 | C11 — cours, reprise et heures | à prendre |  |
+| 25 | P11 — page de C11 | à prendre | `LOTS-2.md` |
+| 26 | C12 — listes DNS | à prendre |  |
+| 27 | C14 — bilan de la semaine | à prendre | `LOTS-2.md` |
+| 28 | C15 — livres, reprise et notes | à prendre | `LOTS-2.md` |
+| 29 | C16 — compétence de la semaine | à prendre | `LOTS-2.md` |
+| 30 | C17 — repas possibles | à prendre | `LOTS-2.md`, après C9 |
+| 31 | C19 — français | à prendre | `LOTS-2.md`, après C13 |
+| 32 | C7 — jeûnes | à prendre |  |
+| 33 | C18 — héritage | à prendre | `LOTS-2.md` |
+| 34 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
 
 Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il reste du travail. S'arrêter seulement si « À corriger » contient une consigne d'arrêt.
 

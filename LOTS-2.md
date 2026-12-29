@@ -82,3 +82,9 @@ Même forme que V1 : un compte rendu `docs/rapports/2026-12-codex-V<n>.md`, avec
 | V5 | `origin/multi-ecrans-2026-12` (à partir de `0b6cb33`) | `tabHear`, `tabTake` et `syncWrite` dans `sync.js`, puis les trois cas de V3 : ils doivent maintenant passer. Chercher aussi un ajout perdu entre deux ou trois fenêtres, une fenêtre fermée ou rechargée pendant un envoi, un stockage plein, un message reçu deux fois ou dans le désordre, et toute écriture de `masari.v1` en dehors de `save()` et `syncWrite()` |
 
 Pour V5, créer la branche `codex/V5-relecture-sync-2` depuis `origin/multi-ecrans-2026-12`, puis vérifier avec `node ../verifier-masari.js V5 origin/multi-ecrans-2026-12`. Rejouer chaque défaut trouvé sous Node.
+
+**V6** — Lire `origin/multi-ecrans-2026-12` à partir de `c932c8a`. Branche `codex/V6-relecture-sync-3`, créée depuis `origin/multi-ecrans-2026-12` ; vérifier avec `node ../verifier-masari.js V6 origin/multi-ecrans-2026-12`. Deux changements à éprouver :
+- chaque fenêtre a son propre compteur de versions : ordre inversé, version déjà contenue dans une autre, trois fenêtres, fenêtre dupliquée ou rechargée qui reprend le même identifiant, ancienne donnée sans compteur, taille du compteur après des centaines d'ouvertures ;
+- si le stockage est plein, le travail est gardé dans IndexedDB : reprise après rechargement, copie de secours plus ancienne que le stockage, reprise faite deux fois, IndexedDB aussi indisponible, fermeture au milieu de l'écriture, remise à zéro voulue par l'utilisateur.
+
+Rejouer aussi les cas de V3 et de V5. Si Playwright est disponible, ouvrir deux vraies fenêtres du même contexte et bloquer l'une pendant 1,5 s : deux ajouts de 1 à un compteur doivent donner 2 partout.
