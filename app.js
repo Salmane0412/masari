@@ -546,8 +546,17 @@ function followEval(exp, heard, from, owner, edges) {
   const st = new Array(exp.length); let p = from || 0, miss = 0, started = false, reps = 0; const sims = [];
   const h0 = [], h1 = []; // موضع أول وآخر كلمة مسموعة طابقت كل كلمة متوقعة
   const run = (k, i) => { let r = 0; while (r < 5 && k + r < exp.length && i + r < heard.length && wcost(exp[k + r], heard[i + r]) <= 0.4) r++; return r; };
+  const BISM = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+  const ahead = i => Math.max(run(p, i), run(p + 1, i), run(p + 2, i)); // أطول تتابع إلى الأمام، ولو سقطت كلمة أو كلمتان
+  // بسملة بين سورتين داخل جملة واحدة: لا تُحسب من الآيات، إلا إن كانت من النص نفسه (الفاتحة، النمل ٣٠) هنا أو في إعادة قريبة
+  const basmala = i => {
+    if (!BISM.every((w, j) => i + j < heard.length && wcost(w, heard[i + j]) <= 0.4)) return false;
+    for (let k = Math.max(from || 0, p - 12, 0); k < Math.min(exp.length, p + 3); k++) if (run(k, i) >= 4) return false;
+    return true;
+  };
   for (let hi = 0; hi < heard.length; hi++) {
     if (p >= exp.length) break;
+    if (started && basmala(hi)) { hi += BISM.length - 1; miss = 0; continue; }
     const h = heard[hi]; let f = -1, two = 0, join = 0;
     // تكرار الآية: إن عاد القارئ إلى أول آية سبق أن قرأها (أو التي قبلها) نرجع إليها ونمسح أخطاءها، لا نعدّها خطأً
     if (started && owner && hi + 1 < heard.length) {
@@ -555,10 +564,10 @@ function followEval(exp, heard, from, owner, edges) {
       for (let k = Math.min(p, exp.length) - 1; k >= Math.max(from || 0, 0) && k >= 0; k--) {
         if (k !== 0 && owner[k] === owner[k - 1]) continue;           // ليس أول آية
         if (owner[k] < owner[p - 1] - 1) break;                         // أبعد من الآية السابقة
-        if (exp[k].length >= 3 && wcost(exp[k], h) <= 0.4 && k + 1 < exp.length && run(k, hi) > run(p, hi) && wcost(exp[k + 1], heard[hi + 1]) <= 0.4 && !(k === p)) { rs = k; break; }
+        if (exp[k].length >= 3 && wcost(exp[k], h) <= 0.4 && k + 1 < exp.length && run(k, hi) > ahead(hi) && wcost(exp[k + 1], heard[hi + 1]) <= 0.4 && !(k === p)) { rs = k; break; }
       }
       // إعادة جزء من وسط الآية (تكرار أو تداخل في نتائج التعرّف): نرجع إلى بداية الجزء المعاد دون عدّه خطأً
-      if (rs < 0) for (let k = p - 1; k >= Math.max(from || 0, p - 12, 0); k--) { const rk = run(k, hi); if (exp[k].length >= 2 && rk >= 3 && rk > run(p, hi)) { rs = k; break; } }
+      if (rs < 0) for (let k = p - 1; k >= Math.max(from || 0, p - 12, 0); k--) { const rk = run(k, hi); if (exp[k].length >= 2 && rk >= 3 && rk > ahead(hi)) { rs = k; break; } }
       if (rs >= 0 && rs < p) { if (owner && p < exp.length && owner[rs] !== owner[p] && exp.slice(rs, rs + 3).join(' ') === exp.slice(p, p + 3).join(' ')) sims.push({ at: p, back: rs }); for (let k = rs; k < exp.length; k++) st[k] = undefined; p = rs; miss = 0; reps++; }
     }
     // لم تبدأ المطابقة بعد: نختار أطول تتابع متطابق في المقطع كله (يبدأ القارئ من أي موضع) بدل أول كلمة مشابهة
@@ -573,8 +582,9 @@ function followEval(exp, heard, from, owner, edges) {
       }
     }
     for (let d = 0; d < 3 && p + d < exp.length; d++) {
-      if (wcost(exp[p + d], h) <= 0.4) { f = d; break; }
-      if (p + d + 1 < exp.length && wcost(exp[p + d] + exp[p + d + 1], h) <= 0.4) { f = d; join = 1; break; } // كلمتان مدمجتان في كلمة مسموعة
+      const c = wcost(exp[p + d], h), n = d < 2 && p + d + 1 < exp.length ? wcost(exp[p + d + 1], h) : 1;
+      if (c <= 0.4) { if (c > 0 && n === 0 && run(p + d + 1, hi) > run(p + d, hi)) continue; f = d; break; } // مطابقة تامّة للتالية أولى من شبه مطابقة لهذه
+      if (n > 0 && p + d + 1 < exp.length && wcost(exp[p + d] + exp[p + d + 1], h) <= 0.4) { f = d; join = 1; break; } // كلمتان مدمجتان في كلمة مسموعة
       if (hi + 1 < heard.length && wcost(exp[p + d], h + heard[hi + 1]) <= 0.4 && !(p + d + 1 < exp.length && wcost(exp[p + d + 1], heard[hi + 1]) <= 0.4)) { f = d; two = 1; break; } // كلمة مقسومة إلى كلمتين
     }
     if (f >= 0) {
@@ -623,7 +633,8 @@ function followEvalTwoPass(exp, committed, interim, from, owner, edges) {
   const a = followEval(exp, committed, from, owner, edges);
   if (!interim.length) return a;
   const b = followEval(exp, committed.concat(interim), from, owner, edges), st = a.st.slice();
-  if (b.reps > a.reps) return b; // تكرار يجري الآن
+  // تكرار يجري الآن: نتبع موضعه، لكن علامات الخطأ تبقى للنص المؤكَّد وحده
+  if (b.reps > a.reps) return { ...b, st: Array.from(b.st, (s, k) => s === 'bad' || s === 'chk' ? a.st[k] : s) };
   for (let k = a.p; k < exp.length; k++) if (b.st[k] === 'ok') st[k] = 'ok';
   return { st, p: Math.max(a.p, b.p), reps: a.reps, sims: a.sims };
 }
