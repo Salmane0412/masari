@@ -38,7 +38,7 @@ Ouvrir le site dans Edge ou Chrome, puis « Installer l'application » dans la b
 La page montre l'heure, les prières et le passage du jour. Les tâches sont masquées par défaut. Finances et santé n'y figurent jamais.
 
 ## Export
-Copie complète JSON dans `#/sync`. Le bouton CSV charge `exporter.js` (`EXPORTER.bundle(S)`) dès qu'il existe ; il est déjà prévu dans `EXTRA` de `sw.js`.
+Copie complète JSON dans `#/sync`. Le bouton CSV charge `exporter.js` (`EXPORTER.bundle(S)`), présent dans `SHELL` de `sw.js`, donc disponible hors ligne.
 
 ## Tests
 `node tests/merge.test.js` et `tests/sync.pw.js` (GitHub simulé, plusieurs appareils, données inventées), `tests/update.pw.js` (cache et arrivée des mises à jour).
