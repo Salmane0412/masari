@@ -11,7 +11,7 @@ const FILES = {
   C13: ['library/btl1-siem.json', 'library/btl1-forensique.json', 'library/btl1-incident.json', 'library/courses.json', 'tests/library.test.js'],
   C14: mod('bilan'), C15: mod('reader'), C16: [...mod('skills'), 'library/skills.json'], C17: [...mod('meals'), 'library/meals.json'], C18: mod('mirath'),
   C19: ['library/francais-1.json', 'library/courses.json', 'tests/library.test.js'],
-  V1: [], V2: [], V3: [], V5: [], V6: [],
+  V1: [], V2: [], V3: [], V5: [], V6: [], V7: [],
   Q1: ['tasks.js', 'tests/tasks.test.js'], Q2: ['finui.js', 'tests/finui.test.js'], Q3: ['tests/charge.pw.js'], Q4: ['tests/acces.pw.js'],
 };
 // Page d'un lot : la branche part de celle du lot C, ses fichiers sont donc admis aussi.
