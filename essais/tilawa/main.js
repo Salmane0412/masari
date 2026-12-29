@@ -1,5 +1,6 @@
 // Source de essai.js (voir LISEZMOI.md pour reconstruire). Rien ici n'est chargé par Masari.
 import { createTilawa, prepareMicrophone } from '@tilawa/core/web';
+const Q = window.QDATA;
 const $ = id => document.getElementById(id), log = t => { $('log').textContent = t; };
 const M = {}; const mes = o => { Object.assign(M, o); $('mes').textContent = Object.entries(M).map(([k, v]) => k + ' : ' + v).join('\n'); };
 const mem = async () => { try { if (crossOriginIsolated && performance.measureUserAgentSpecificMemory) return Math.round((await performance.measureUserAgentSpecificMemory()).bytes / 1048576) + ' Mo'; } catch (e) { } return performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' Mo de JS (hors moteur ; mesurer le reste avec adb dumpsys meminfo)' : 'non mesurable ici'; };
