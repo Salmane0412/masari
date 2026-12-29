@@ -1,6 +1,6 @@
 # Suite des lots pour Codex
 
-Les règles de `docs/TASKS.md` (« Règles pour tous les lots ») et de `CANAL.md` restent valables. Cette suite ajoute trois familles : les pages (P), de nouveaux calculs et contenus (C14 à C19), et les relectures (V).
+Les règles de `docs/TASKS.md` (« Règles pour tous les lots ») et de `CANAL.md` restent valables. Cette suite ajoute quatre familles : les pages (P), de nouveaux calculs et contenus (C14 à C19), les corrections et mesures (Q), et les relectures (V).
 
 ## P — Pages des lots déjà faits
 Codex écrit maintenant aussi la page de ses modules, dans un fichier `*ui.js` à part. Claude n'a plus qu'à ajouter la ligne `<script>`, l'entrée du cache et le lien de menu.
@@ -56,11 +56,26 @@ L'export, les quiz, la veille et les listes DNS ont déjà leur place : pas de p
 - **À faire** : 60 questions originales (accords, homophones, ponctuation, vocabulaire professionnel) au format des paquets existants, avec explication. Le contrôle de C13 s'applique.
 - **Après C13**, dans une branche créée depuis celle de C13, car les deux touchent `library/courses.json`.
 
+## Q — Corrections et mesures
+Q1 et Q2 modifient un fichier existant : c'est une exception, limitée aux fichiers cités.
+
+- **Q1 — Saisie rapide des tâches.** Fichiers : `tasks.js`, `tests/tasks.test.js`. `parseQuick` accepte aujourd'hui « 25:99 » et « 45/13 ». Un nombre impossible doit rester dans le titre, sans date ni heure. Tester 23:59, 24:00, le 29/02 hors année bissextile et le 31/04.
+- **Q2 — Une seule flèche de retour.** Fichiers : `finui.js`, `tests/finui.test.js`. Les sous-pages des finances montrent deux flèches. Garder celle du haut (page précédente), retirer celle de `head()`. Chaque sous-page garde un chemin vers `#/fin`.
+- **Q3 — Essai avec deux ans de données.** Fichier : `tests/charge.pw.js`. Données inventées : 730 jours de prières, 3 000 opérations, 1 500 tâches, 300 séances, 500 fawa'id. Mesurer chaque page avec le processeur ralenti 6 fois, la taille de `masari.v1` et le temps de `save()`. Signaler toute page au-dessus de 300 ms. Ne rien corriger.
+- **Q4 — Contraste et boutons sans nom.** Fichier : `tests/acces.pw.js`. Sur chaque page, thèmes clair et sombre : contraste sous 4,5:1, bouton sans nom lisible, zone d'appui sous 40 px. Rendre une liste, sans rien corriger.
+
+Q3 et Q4 demandent Playwright. S'il n'est pas disponible, écrire `État : bloqué` et passer au lot suivant : ne pas livrer de mesure supposée.
+
+## Précisions venues de la vérification du 29/12
+- **C5 et P5** : prière, sport et hifz déjà notés dans l'application s'affichent tout seuls. L'utilisateur ajoute seulement le sommeil, l'énergie et une note facultative.
+- **P8** : montrer d'abord trois mois comparés, le graphique ensuite.
+- **C9 et P9** : prévoir une liste de repas habituels, ajoutés en un appui. Le texte vient après.
+- **C11 et C15** : rendre une même forme `{ id, kind, title, position, total, last }`, pour une seule liste « reprendre où j'en étais ».
+
 ## V — Relectures sans modifier le code
 Même forme que V1 : un compte rendu `docs/rapports/2026-12-codex-V<n>.md`, avec les cas reproductibles sous Node, du plus grave au moins grave. « Rien trouvé » est une réponse valable.
 
 | Lot | Branche à lire | À chercher |
 |---|---|---|
-| V2 | `origin/accueil-simple` | `wird.js` et `wirdui.js` : bornes de versets, passage de sourate, jour sans lecture, dernière semaine, position modifiée à la main |
-| V3 | `origin/multi-ecrans-2026-12` | `merge.js` et `sync.js` : une modification perdue, un élément supprimé qui revient, horloges différentes, envoi coupé, ancien format, appareil vide qui écrase un appareil plein |
-| V4 | `origin/essai-fusion-2026-12` | Vitesse : ce qui est calculé plusieurs fois à l'ouverture, enregistré trop souvent, ou chargé sans servir. Donner une mesure avant de proposer |
+| V2 | `origin/essai-fusion-2026-12` | `wird.js` et `wirdui.js` : bornes de versets, passage de sourate, jour sans lecture, dernière semaine, position modifiée à la main |
+| V3 | `origin/essai-fusion-2026-12` | `merge.js` et `sync.js` : une modification perdue, un élément supprimé qui revient, horloges différentes, envoi coupé, ancien format, appareil vide qui écrase un appareil plein |
