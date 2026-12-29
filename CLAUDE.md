@@ -14,8 +14,14 @@ Application personnelle universelle (Coran/hifz, suivi de récitation, santé, s
 - PWA en JS vanilla : `index.html`, `app.js` (état `S` dans `localStorage` clé `masari.v1`, routeur par hash, `views.*`, `route()`), modules `*ui.js` par fonctionnalité.
 - `sw.js` : réseau d'abord ; incrémenter `V` à chaque changement et lister tout nouveau fichier dans `SHELL`.
 - `ideas.js` : journal de diagnostic (`DIAG`, `localStorage masari.diag`) et boîte à idées.
-- `locate.js` : prototype de localisation dans tout le Coran (non branché à l'interface).
-- Android (`android/`) : WebView `MainActivity`, `NativeBridge` (`MasariNative`), `SpeechBridge`, `BlockerService` (accessibilité), `VpnGuard`, `WhyActivity` (déverrouillage par copie exacte d'un texte fixe). Build via GitHub Actions `android.yml` (release `apk`).
+- `locate.js` : localisation dans tout le Coran, branchée dans `app.js` (`followLocate`, appelée par le suivi de récitation).
+- `waqf.js` : signes de waqf extraits de Tanzil Uthmani 1.1 (tanzil.net, CC BY 3.0), indexés par aya et par mot de `data.js`.
+- Android (`android/`, paquet `app.masari.lock`), une classe par fichier sauf mention :
+  - interface : `MainActivity` (WebView), `NativeBridge` (`MasariNative`), `SpeechBridge` (`AndroidSpeech`), `LockActivity` (écran de blocage), `WhyActivity` (déverrouillage par copie exacte d'un texte fixe), `WakeActivity` (réveil) ;
+  - blocage : `BlockerService` (accessibilité), `DnsVpnService` (VPN local, DNS seulement), `VpnGuard` (relance ce VPN), `NotifFilter` (notifications WhatsApp), `MasariAdmin` (administrateur de l'appareil) ;
+  - règles et données : `Policy.kt` (`Cfg`, `Policy`, `Events`), `Store`, `Codes`, `Partner` (alertes ntfy), `Prayer` ;
+  - `Alarms.kt` : `Alarms`, `Watchdog`, `AlarmReceiver`, `BootReceiver`.
+- CI : `android.yml` = push sur `main` touchant `android/` (ou lancement manuel), publie la release `apk` ; `android-dev.yml` = push sur `dev-quotidien` touchant `android/` (ou lancement manuel), artefact seulement, aucune publication ; `veille.yml` = lundi et jeudi, commit automatique de `veille/latest.json`.
 
 ## Tests
 `for t in tests/*.test.js; do node $t; done`
@@ -40,7 +46,7 @@ Tests UI : `python3 -m http.server 8765` + Playwright Chromium (émulation Pixel
 
 ## Mushaf interactif (à faire, nécessite un accès réseau libre : la session cloud ne peut pas télécharger ces données)
 Objectif : cliquer un verset (tafsir…), un mot (infos du mot), une lettre (prononciation, règles de tajwid) ; waqf/ibtida identiques au Mushaf de Médine ; mushaf de tajwid universel (Hafs d'abord, autres riwayat ensuite).
-Sources identifiées : Quranic Universal Library (qul.tarteel.ai, « Download Resources ») : horodatage mot par mot (« recitation with segments », Al-Husary inclus, format `[index_mot, début, fin]`), mises en page de mushaf, textes Madani/Uthmani (dont tajwid), tafsirs, morphologie, traductions mot à mot. Vérifier les conditions d'utilisation avant de les empaqueter. Le texte actuel (`data.js`) n'a pas les signes de waqf (ۖ ۗ ۘ ۙ ۚ ۛ) : les ajouter depuis une source Madani avant de rendre le mushaf.
+Sources identifiées : Quranic Universal Library (qul.tarteel.ai, « Download Resources ») : horodatage mot par mot (« recitation with segments », Al-Husary inclus, format `[index_mot, début, fin]`), mises en page de mushaf, textes Madani/Uthmani (dont tajwid), tafsirs, morphologie, traductions mot à mot. Vérifier les conditions d'utilisation avant de les empaqueter. Le texte de `data.js` n'a pas les signes de waqf ; ils sont fournis à part par `waqf.js` (Tanzil).
 Couleurs de tajwid : le mushaf de Dar al-Ma'rifa utilise trois familles (rouge, vert, bleu) en plusieurs teintes, gris pour les lettres non prononcées ; sa légende exacte n'est pas publique en ligne : à lire sur la première page du mushaf de l'utilisateur.
 
 ## Légende de tajwid de référence (mushaf Dar al-Ma'rifa, relevée sur la page d'explication du mushaf de l'utilisateur)
