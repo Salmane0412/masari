@@ -30,11 +30,11 @@
       ? `<div class="note">لا برنامج بعد. اختر برنامجًا جاهزًا (يُنسخ كروتين قابل للتعديل):</div><div class="btns">${Object.entries(X.PLANS).map(([k, p]) => `<button class="btn pri" data-gy="plan" data-k="${k}">${p.name}</button>`).join('')}</div>`
       : g.cur ? `<div class="note">جلسة قيد التنفيذ: ${esc(g.cur.n)} <button class="btn pri sm" data-gy="resume">استئناف</button> <button class="btn sm" data-gy="discard">إلغاء</button></div>`
       : rt ? `<div class="note"><b>اليوم:</b> ${esc(rt.name)} · ${rt.ex.length} تمارين ${todayDone ? '· ✓ أُنجزت اليوم' : ''}</div><button class="btn pri block big" data-gy="start" data-r="${rt.id}">${todayDone ? 'جلسة أخرى' : 'ابدأ الجلسة'}</button>`
-      : `<div class="note">يوم راحة في برنامجك. المشي ٨–١٠ آلاف خطوة يكفي، أو اختر جلسة: ${g.routines.map(r => `<button class="btn sm" data-gy="start" data-r="${r.id}">${esc(r.name)}</button>`).join(' ')}</div>`;
+      : `<div class="note">يوم راحة في برنامجك. المشي 8–10 آلاف خطوة يكفي، أو اختر جلسة: ${g.routines.map(r => `<button class="btn sm" data-gy="start" data-r="${r.id}">${esc(r.name)}</button>`).join(' ')}</div>`;
     const weekRows = DAY.map((n, i) => `<div class="row"><span class="main"><span class="t">${n}${i === dowOf(t) ? ' · اليوم' : ''}</span></span><select data-gyf="week" data-i="${i}"><option value="">راحة</option>${g.routines.map(r => `<option value="${r.id}" ${g.week[i] === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>`).join('');
     const volRows = Object.entries(vol).sort((a, b) => b[1].sets - a[1].sets).map(([m, v]) => `<div class="row"><span class="main"><span class="t">${X.MU[m]}</span><span class="m">${v.sets} مجموعة · حمل ${Math.round(v.ton)} كغ</span></span></div>`).join('');
     const top = {}; g.logs.forEach(l => l.sets.forEach(s => { const e = X.e1rm(s.w, s.r); if (e > (top[s.ex] || 0)) top[s.ex] = e; }));
-    const topRows = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, e]) => `<div class="row"><span class="main"><span class="t">${esc(exName(id))}</span><span class="m">أفضل ١RM تقديري ${e} كغ</span></span></div>`).join('');
+    const topRows = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, e]) => `<div class="row"><span class="main"><span class="t">${esc(exName(id))}</span><span class="m">أفضل 1RM تقديري ${e} كغ</span></span></div>`).join('');
     return `<div class="hero-title">التمارين</div><div class="sub">روتين أسبوعي وجلسة موجَّهة: الأوزان تُقترح من آخر مرة، ومؤقّت راحة، وتدرّج بالتكرارات، وأرقام قياسية. بياناتك على جهازك وتدخل في النسخة الاحتياطية.</div>
     ${hero}
     <h2>الأسبوع</h2><div class="rows">${g.routines.length ? weekRows : '<div class="empty">ابدأ ببرنامج جاهز.</div>'}</div>
