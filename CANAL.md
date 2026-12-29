@@ -20,8 +20,15 @@ git show origin/canal-codex:CANAL.md
 Si ce fichier et `docs/TASKS.md` se contredisent, ce fichier est le plus récent et l'emporte.
 
 ## Pour Codex, à chaque séance
-1. Lire ce fichier : d'abord « À corriger », puis le premier lot « à prendre » du tableau.
-2. Créer la branche depuis `origin/essai-fusion-2026-12` à jour.
+**Enchaîner les lots.** Une séance ne s'arrête pas après un lot : une fois la branche poussée, reprendre à l'étape 1 et continuer dans l'ordre du tableau. Ne pas demander de confirmation entre deux lots. S'arrêter seulement quand :
+- il ne reste aucun lot « à prendre » faisable ;
+- le quota ou le temps de la séance est fini ;
+- « À corriger » contient une consigne d'arrêt.
+
+Un lot qui a déjà sa branche `codex/<numéro>-…` est livré : le sauter, même si le tableau dit encore « à prendre ». Finir la séance par une seule liste : lots livrés, questions, lots bloqués.
+
+1. Lire ce fichier : d'abord « À corriger », puis le premier lot « à prendre » du tableau qui n'a pas encore de branche.
+2. Créer la branche depuis `origin/essai-fusion-2026-12` à jour, ou depuis la branche du lot dont elle dépend si celui-ci n'est pas encore « intégré ».
 3. Faire le lot, puis lancer la vérification :
    ```
    git show origin/canal-codex:verifier.js > ../verifier-masari.js
@@ -32,7 +39,7 @@ Si ce fichier et `docs/TASKS.md` se contredisent, ce fichier est le plus récent
    - `État : prêt à relire`
    - `État : question` (la question est écrite juste dessous)
    - `État : bloqué` (la raison est écrite juste dessous)
-5. Après une question ou un blocage, passer au lot suivant sans attendre.
+5. Refaire `git fetch origin` et passer au lot suivant, aussi après une question ou un blocage.
 
 Une correction demandée se fait dans la même branche, par un nouveau commit. Ne pas réécrire l'historique déjà poussé.
 
@@ -52,7 +59,7 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 | Ordre | Lot | État | Note |
 |---|---|---|---|
 | 1 | C2 — séance courte sur les versets difficiles | accepté | relu à `6490e77` |
-| 2 | P2 — page de C2 | à prendre | `LOTS-2.md` |
+| 2 | P2 — page de C2 | accepté | relu à `c83207d`, contient C2 |
 | 3 | C4 — export lisible dans Excel | à prendre |  |
 | 4 | V3 — relire la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
 | 5 | V1 — relire le suivi de récitation | à prendre | voir ci-dessous |
