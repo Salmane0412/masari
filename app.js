@@ -570,6 +570,7 @@ function applyTheme() {
 applyTheme();
 function followEval(exp, heard, from, owner, edges) {
   const st = new Array(exp.length); let p = from || 0, miss = 0, started = false, reps = 0; const sims = [];
+  const h0 = [], h1 = []; // موضع أول وآخر كلمة مسموعة طابقت كل كلمة متوقعة
   const run = (k, i) => { let r = 0; while (r < 5 && k + r < exp.length && i + r < heard.length && wcost(exp[k + r], heard[i + r]) <= 0.4) r++; return r; };
   for (let hi = 0; hi < heard.length; hi++) {
     if (p >= exp.length) break;
@@ -604,7 +605,7 @@ function followEval(exp, heard, from, owner, edges) {
     }
     if (f >= 0) {
       started = true; // كلمة فاتت التعرّف: لا تُحسب خطأً (التعرّف يُسقط كلمات كثيرة)؛ الخطأ الحقيقي = كلمات مسموعة لا تطابق شيئًا
-      st[p + f] = 'ok'; p += f + 1; if (join) { st[p] = 'ok'; p++; } if (two) hi++; miss = 0;
+      st[p + f] = 'ok'; h0[p + f] = hi; h1[p + f] = hi + two; p += f + 1; if (join) { st[p] = 'ok'; h0[p] = h1[p] = hi; p++; } if (two) hi++; miss = 0;
     } else if (started && (() => { // قفزة: ما سمعناه يطابق موضعًا أبعد (آية سقطت من التعرّف): ننتقل إليه دون عدّ ما قبله خطأً
       let jk = -1, jr = 0; for (let k = p + 3; k < exp.length; k++) { const r = run(k, hi); if (r >= 3 && r > jr) { jr = r; jk = k; if (r >= 4) break; } }
       if (jk < 0) return false; p = jk; miss = 0; hi--; return true; })()) {
@@ -633,8 +634,14 @@ function followEval(exp, heard, from, owner, edges) {
     } // قبل أول كلمة مطابقة (بسملة، استعاذة…) لا خطأ
   }
   // كلمة ساقطة: لم تُسمع وكلمتان قبلها وكلمتان بعدها صحيحة في الآية نفسها، وليست أول الآية → خطأ (سقط)
+  // أما إن وقعت بين جملتين مسموعتين فالتعرّف كثيرًا ما يُسقطها هناك: «للتحقق» لا «خطأ»
+  const junction = (a, b) => { if (edges) for (let i = a; i < b; i++) if (edges.has(i) && edges.has(i + 1)) return true; return false; };
   if (owner) for (let k = Math.max(from || 0, 2); k + 2 < exp.length; k++)
-    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') st[k] = 'bad';
+    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') {
+      // «لا إله إلا»: إن كان المسموع أقرب إلى هذه الكلمة منه إلى التي قبلها، فالساقطة هي التي قبلها، والفجوة قبل المسموع
+      const a = h1[k - 1], shift = wcost(exp[k], heard[a]) < wcost(exp[k - 1], heard[a]) ? 1 : 0;
+      st[k] = junction(a - shift, h0[k + 1]) ? 'chk' : 'bad';
+    }
   return { st, p, reps, sims };
 }
 /* المؤكَّد (نتائج نهائية) يحدّد الأخطاء؛ المؤقّت يُظهر التقدّم فقط ولا يُخطّئ أحدًا */
