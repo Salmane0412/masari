@@ -7,7 +7,7 @@
   // نص ثابت لا يتأثر بترتيب المفاتيح
   const key = v => Array.isArray(v) ? '[' + v.map(key).join(',') + ']' : isO(v) ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + key(v[k])).join(',') + '}' : v === undefined ? 'null' : JSON.stringify(v);
   const eq = (a, b) => a === b || key(a) === key(b);
-  const META = ['updatedAt', '_sync', '_rev', '_par'];
+  const META = ['updatedAt', '_sync', '_vv'];
   const strip = s => { const o = { ...s }; META.forEach(k => delete o[k]); return o; };
   const sameState = (a, b) => eq(strip(a), strip(b));
   // المحتوى نفسه ولو اختلف ترتيب القوائم

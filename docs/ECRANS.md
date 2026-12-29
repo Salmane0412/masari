@@ -21,7 +21,7 @@ Pas de Tauri ni d'Electron pour l'instant : un second paquet à compiler et à m
   - mode de verrouillage contradictoire : le plus strict gagne.
 - `sync.js` : lecture, fusion, écriture dans le dépôt privé (`masari.json`). Si un autre appareil écrit en même temps, on relit et on refusionne. Une copie distante illisible n'est jamais remplacée. La copie commune et les 12 dernières copies sont dans IndexedDB.
 - Rien n'est envoyé sans trace locale durable (IndexedDB) : sinon une réponse perdue ferait compter deux fois. Changer de dépôt pendant une synchronisation l'annule.
-- Plusieurs fenêtres : chaque enregistrement porte `_rev` et `_par` ; `syncWrite()` est la seule écriture de `masari.v1` et relit le stockage avant d'écrire.
+- Plusieurs fenêtres : chaque copie porte `_vv`, le nombre d'écritures de chaque fenêtre qu'elle contient. On sait donc si une copie reçue est déjà contenue, plus récente ou parallèle, quel que soit l'ordre d'arrivée. `syncWrite()` est la seule écriture de `masari.v1` et relit le stockage avant d'écrire. Stockage plein : le travail est gardé dans IndexedDB et repris au démarrage.
 - La fusion attend si une récitation, un test, une saisie ou une fiche est en cours.
 - **Toutes les installations doivent avoir cette version.** Un appareil resté sur l'ancien code remplace encore tout par sa copie.
 - Limite connue : un même paiement récurrent validé sur deux appareils avant synchronisation donne deux opérations.
