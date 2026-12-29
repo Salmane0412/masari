@@ -29,16 +29,17 @@
   };
 
   views.urge = () => {
+    if (!urgeT.h) { urgeT.end = Date.now() + 15 * 60000; urgeT.h = setInterval(urgeTick, 1000); } // فُتحت الصفحة مباشرة أو أُعيد تحميلها
     const r = rc(), left = Math.max(0, Math.round((urgeT.end - Date.now()) / 1000));
-    return `<div class="urgebox"><div class="sub">الرغبة موجة تعلو ثم تنزل خلال ١٥–٢٠ دقيقة. لا تحاربها ولا تنفّذها، راقبها حتى تمرّ.</div>
+    return `<div class="urgebox"><div class="sub">الرغبة موجة تعلو ثم تنزل خلال 15–20 دقيقة. لا تحاربها ولا تنفّذها، راقبها حتى تمرّ.</div>
     <div class="ftime" id="urge-time">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</div>
     ${r.why ? `<div class="note"><b>لماذا؟</b> ${esc(r.why)}</div>` : ''}
     <ol class="steps"><li>قم الآن من مكانك واخرج من الغرفة.</li><li>توضّأ، وصلِّ ركعتين إن استطعت.</li><li>امشِ عشر دقائق بلا هاتف.</li><li>اتصل بمن تثق به أو أرسل له رسالة المساندة.</li><li>استغفر وادعُ، أو اقرأ صفحة من المصحف.</li></ol>
-    <div id="breath" class="breath">تنفّس: شهيق ٤ · حبس ٧ · زفير ٨</div>
+    <div id="breath" class="breath">تنفّس: شهيق 4 · حبس 7 · زفير 8</div>
     <div class="btns"><button class="btn pri" data-rc="won">نجوتُ ✓</button><button class="btn" data-rc="partner">رسالة مساندة</button><button class="btn" data-rc="relapse">انتكست</button></div></div>`;
   };
 
-  function urgeTick() { const el = document.getElementById('urge-time'); if (!el) { clearInterval(urgeT.h); return; } const left = Math.max(0, Math.round((urgeT.end - Date.now()) / 1000)); el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (!left) { clearInterval(urgeT.h); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) { } toast('مرّت الموجة. أحسنت'); } }
+  function urgeTick() { const el = document.getElementById('urge-time'); if (!el) { clearInterval(urgeT.h); urgeT.h = null; return; } const left = Math.max(0, Math.round((urgeT.end - Date.now()) / 1000)); el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (!left) { clearInterval(urgeT.h); urgeT.h = null; try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) { } toast('مرّت الموجة. أحسنت'); } }
 
   function checkSheet() {
     openSheet(`<h3>كيف كان يومك؟</h3><div class="btns" id="rc-mood">${MOODS.map((m, i) => `<button class="btn" data-rc="mood" data-v="${i + 1}">${m}</button>`).join('')}</div>
@@ -59,13 +60,13 @@
       case 'begin': R.begin(r, $('#rc-start').value || t, $('#rc-why').value.trim()); save(); route(); break;
       case 'why': { const v = prompt('لماذا تريد التغيير؟', r.why || ''); if (v !== null) { r.why = v.trim(); save(); route(); } break; }
       case 'urge': urgeT.end = Date.now() + 15 * 60000; clearInterval(urgeT.h); urgeT.h = setInterval(urgeTick, 1000); go('#/urge'); break;
-      case 'won': R.urge(r, t, new Date().getHours(), true); R.checkin(r, t, Object.assign({ ok: true }, r.checks[t] || {})); save(); clearInterval(urgeT.h); toast('الحمد لله. تجاوزتَ الموجة'); go('#/reco'); break;
+      case 'won': R.urge(r, t, new Date().getHours(), true); R.checkin(r, t, Object.assign({ ok: true }, r.checks[t] || {})); save(); clearInterval(urgeT.h); urgeT.h = null; toast('الحمد لله. تجاوزتَ الموجة'); go('#/reco'); break;
       case 'check': sel.mood = 0; sel.trig = new Set(); checkSheet(); break;
       case 'mood': sel.mood = +d.v; document.querySelectorAll('#rc-mood .btn').forEach(b => b.classList.toggle('pri', +b.dataset.v === sel.mood)); break;
       case 'trig': if (sel.trig.has(d.k)) sel.trig.delete(d.k); else sel.trig.add(d.k); el.classList.toggle('on'); break;
       case 'saveCheck': R.checkin(r, t, { ok: true, mood: sel.mood, trig: [...sel.trig] }); save(); closeSheet(); route(); toast('سُجّل يومك'); break;
       case 'relapse': sel.trig = new Set(); relapseSheet(); break;
-      case 'saveRelapse': { const len = R.relapse(r, t, [...sel.trig], ($('#rc-note') || {}).value || ''); save(); closeSheet(); clearInterval(urgeT.h); toast(`حُفظت ${len} يومًا. ابدأ من جديد`); go('#/reco'); break; }
+      case 'saveRelapse': { const len = R.relapse(r, t, [...sel.trig], ($('#rc-note') || {}).value || ''); save(); closeSheet(); clearInterval(urgeT.h); urgeT.h = null; toast(`حُفظت ${len} يومًا. ابدأ من جديد`); go('#/reco'); break; }
       case 'partner': { const msg = 'أخي، أمرّ بلحظة صعبة وأحتاج دعمك الآن. ادعُ لي وكلّمني إن استطعت.'; (navigator.share ? navigator.share({ text: msg }).catch(() => { }) : (navigator.clipboard && navigator.clipboard.writeText(msg))); toast('جاهزة للإرسال'); break; }
     }
   });

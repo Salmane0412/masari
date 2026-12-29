@@ -4,6 +4,10 @@ global.window = {}; require('../data.js'); const Q = window.QDATA;
 let n = 0; const T = (name, f) => { f(); n++; console.log('✓', name); };
 const mk = () => G.blank('2026-11-08', '2027-02-08'); // الأحد 8 نوفمبر 2026
 
+T('جدول الأيام المحسوب مرة واحدة يطابق العدّ يومًا بيوم، ولو تغيّر تاريخ البداية', () => {
+  const slow = (P, i) => { let k = 0; for (let d = P.start; k < 1000; d = G.add(d, 1)) if (G.kind(d) === 'mem' && ++k === Math.floor(i / 2) + 1) return d; };
+  ['2026-11-08', '2026-11-11', '2026-12-25', '2026-11-08'].forEach(s => { const P = G.blank(s, '2027-02-08'); for (let i = 239; i >= 0; i -= 7) assert.equal(G.dateOfUnit(P, i), slow(P, i)); });
+});
 T('بداية البرنامج الأحد', () => { assert.equal(G.dow('2026-11-08'), 0); assert.equal(G.kind('2026-11-08'), 'mem'); assert.equal(G.kind('2026-11-13'), 'rev'); assert.equal(G.kind('2026-11-14'), 'tath'); });
 T('اليوم 1 = الربعان 0 و1؛ اليوم 6 (الأحد التالي) = 10 و11', () => { const P = mk(); assert.deepEqual(G.unitsOfDay(P, '2026-11-08'), [0, 1]); assert.deepEqual(G.unitsOfDay(P, '2026-11-12'), [8, 9]); assert.deepEqual(G.unitsOfDay(P, '2026-11-15'), [10, 11]); assert.deepEqual(G.unitsOfDay(P, '2026-11-13'), []); });
 T('الجدول يطابق ورقة الأسبوع 1–4 (بداية كل يوم من نص الجدول)', () => {

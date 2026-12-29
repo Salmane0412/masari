@@ -93,6 +93,12 @@
       <button class="btn pri block" data-fn="tx-new" data-k="out">+ عملية جديدة</button>
       ${Object.keys(days).map(d => `<h2>${fmtD(d, { weekday: 'long', day: 'numeric', month: 'long' })}</h2><div class="rows">${days[d].map(txRow).join('')}</div>`).join('') || '<div class="empty">لا عمليات مطابقة.</div>'}`;
   }
+  // ما كُتب في الورقة يبقى عند تغيير النوع أو إضافة فئة
+  function keepTx() {
+    if (!$('#fn-amt')) return null;
+    const o = { amt: val('fn-amt'), note: val('fn-note'), d: val('fn-d'), acc: val('fn-acc') };
+    return () => { Object.entries(o).forEach(([k, v]) => { const el = $('#fn-' + k); if (el && v) el.value = v; }); };
+  }
   function txSheet(x, kind) {
     const D = F(), k = x ? x.kind : kind || 'out', cats = k === 'in' ? D.cats.in : D.cats.out;
     const acc0 = x ? x.acc : (D.accounts.find(a => a.type === 'bank') || D.accounts[0] || {}).id;
@@ -201,7 +207,7 @@
     const bases = [['gold', 'نصاب الذهب', `85 غ ذهب = ${z.nG ? nf0.format(z.nG) : 'أدخل السعر'}`], ['silver', 'نصاب الفضة', `595 غ فضة = ${z.nS ? nf0.format(z.nS) : 'أدخل السعر'}`], ['min', 'الأقل منهما', 'أحظّ للفقراء عند من يرى ذلك']];
     return head('الزكاة', th ? 'اليوم ' + th.text : '') + `
     <div class="card zres ${z.above ? 'yes' : ''}">
-      ${!Z.base ? '<b>اختر أساس النصاب أولًا</b><span class="sub">ثم أدخل سعر الغرام. الحساب يظهر هنا.</span>' : z.nisab == null ? '<b>أدخل سعر غرام ' + (Z.base === 'silver' ? 'الفضة' : Z.base === 'gold' ? 'الذهب' : 'الذهب والفضة') + '</b>' :
+      ${!Z.base ? '<b>اختر أساس النصاب أولًا</b> <span class="sub">ثم أدخل سعر الغرام. الحساب يظهر هنا.</span>' : z.nisab == null ? '<b>أدخل سعر غرام ' + (Z.base === 'silver' ? 'الفضة' : Z.base === 'gold' ? 'الذهب' : 'الذهب والفضة') + '</b>' :
         `<span class="sub">الوعاء الزكوي الصافي</span><div class="big">${money(z.net)}</div>
          <span class="sub">النصاب ${money(z.nisab, 1)} · ${z.above ? 'بلغ النصاب' : 'لم يبلغ النصاب: لا زكاة في هذا المال الآن'}</span>
          ${z.above ? `<div class="zdue"><span>الزكاة الواجبة (ربع العشر)</span><b>${money(z.due)}</b></div>` : ''}
@@ -267,9 +273,9 @@
         commit('أُنشئت الحسابات: عدّل أرصدتها في «الحسابات»'); location.hash = '#/fin/acc'; break;
       case 'tx-new': txSheet(null, b.dataset.k); break;
       case 'tx-edit': txSheet(D.tx.find(x => x.id === id)); break;
-      case 'tx-kind': { const x = id ? D.tx.find(y => y.id === id) : null; if (x) { const c = { ...x, kind: b.dataset.k }; txSheet(c); } else txSheet(null, b.dataset.k); break; }
+      case 'tx-kind': { const back = keepTx(), x = id ? D.tx.find(y => y.id === id) : null; if (x) { const c = { ...x, kind: b.dataset.k }; txSheet(c); } else txSheet(null, b.dataset.k); if (back) back(); break; }
       case 'pick-cat': document.querySelectorAll('#fn-cats .chip').forEach(c => c.classList.toggle('on', c === b)); $('#fn-cat').value = b.dataset.c; break;
-      case 'cat-add': { const n = prompt('اسم الفئة الجديدة'); if (!n || !n.trim()) return; const L = D.cats[b.dataset.k === 'in' ? 'in' : 'out']; if (!L.includes(n.trim())) L.push(n.trim()); save(); if ($('#sheet').hidden) rerender(); else { const k = b.dataset.k; txSheet(null, k); } toast('أُضيفت الفئة'); break; }
+      case 'cat-add': { const n = prompt('اسم الفئة الجديدة'); if (!n || !n.trim()) return; const L = D.cats[b.dataset.k === 'in' ? 'in' : 'out']; if (!L.includes(n.trim())) L.push(n.trim()); save(); if ($('#sheet').hidden) rerender(); else { const c = document.createElement('button'); c.className = 'chip'; c.dataset.fn = 'pick-cat'; c.dataset.c = n.trim(); c.textContent = n.trim(); b.before(c); c.click(); } toast('أُضيفت الفئة'); break; }
       case 'tx-save': {
         const amt = num('fn-amt'), k = b.dataset.k; if (!(amt > 0)) return toast('اكتب مبلغًا صحيحًا');
         if (!D.accounts.length) return toast('أضف حسابًا أولًا');
