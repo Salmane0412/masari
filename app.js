@@ -285,14 +285,9 @@ function getItem(kind, id) {
 const views = {};
 views.today = () => {
   const P = plan(), L = P.L, t = P.t, pr = S.prog, c = P.cp;
-  const dayN = Math.max(1, diffDays(S.settings.start, t) + 1), total = diffDays(S.settings.start, S.settings.end) + 1;
   const row = (id, kind, mode, title, meta, done, lat) => `<button class="row${done ? ' done' : ''}" data-act="open" data-kind="${kind}" data-id="${id}" data-mode="${mode}"><span class="main"><span class="t${lat ? ' lat' : ' ar'}">${title}</span><span class="m">${meta}</span></span><span class="go">${done ? 'تمّ ✓' : 'ابدأ'}</span></button>`;
   const loc = u => `الحزب ${UI[u].hizb} · الربع ${UI[u].rub}`;
-  const newRows = L.new.map(i => row(i, 'q', 'new', UI[i].label, loc(i), true)).join('') +
-    P.newList.map(i => row(i, 'q', 'new', UI[i].label, `${P.pgCatch.includes(i) ? 'استدراك · ' : 'البرنامج · '}${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false)).join('');
   const srsRows = P.revList.map(i => { const late = diffDays(S.units[i].due, t); return row(i, 'q', 'rev', UI[i].label, `${S.units[i].weak ? 'ضعيف · ' : ''}${late > 0 ? 'متأخر ' + late + ' يوم' : 'موعده اليوم'} · ${loc(i)}`, false); });
-  const revRows = pgRevHtml(P, row, loc) + L.rev.map(i => row(i, 'q', 'rev', UI[i].label, 'تمّت المراجعة', true)).join('') +
-    (srsRows.length > 3 ? `<details class="more"><summary>مراجعات أخرى مستحقة · ${P.dueAll.length}${P.dueAll.length > P.revList.length ? ' (المؤجَّل ' + (P.dueAll.length - P.revList.length) + ')' : ''}</summary><div class="rows">${srsRows.join('')}</div></details>` : srsRows.join(''));
   const bRows = P.bnew.map(([b, j]) => { const bk = S.books.find(x => x.id === b); return row(b + ':' + j, 'b', 'new', esc(bk.title) + ' — الجزء ' + (j + 1), bk.kind === 'matn' ? 'للحفظ' : 'للقراءة', false, true); }).join('') +
     P.brev.map(([b, j]) => { const bk = S.books.find(x => x.id === b); return row(b + ':' + j, 'b', 'rev', esc(bk.title) + ' — الجزء ' + (j + 1), 'للمراجعة', false, true); }).join('') +
     L.bnew.concat(L.brev).map(x => { const [b, j] = x.split(':'); const bk = S.books.find(y => y.id === b); return bk ? row(x, 'b', 'rev', esc(bk.title) + ' — الجزء ' + (+j + 1), 'تمّ', true, true) : ''; }).join('');
@@ -309,26 +304,36 @@ views.today = () => {
   const tAll = tHif + tRev + (rt ? 1 : 0) + 1 + (rec ? 1 : 0), dAll = dHif + dRev + (rt && gDone ? 1 : 0) + (wDone ? 1 : 0) + (recDone ? 1 : 0);
   const kd = G.kind(t), kline = t < pr.start ? `يبدأ البرنامج الرسمي الأحد ${fmtD(pr.start, { day: 'numeric', month: 'long' })}` : kd === 'mem' ? 'يوم حفظ' : kd === 'rev' ? 'يوم استدراك وتثبيت' : 'يوم تثبيت أو اختبار';
   const weak = weakAyas();
+  // «اليوم» البسيط: ورد اليوم أولًا (من آية إلى آية)، والباقي مطويّ. الحساب وشرط القفل (dayState) لا يتغيّران.
+  const hk = f => { try { return f(); } catch (e) { return ''; } };
+  const lateU = P.newList.filter(i => P.pgCatch.includes(i)), todayU = P.newList.filter(i => !P.pgCatch.includes(i));
+  const newRow = (i, tag) => row(i, 'q', 'new', UI[i].label, `${tag}${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false);
+  const doneNew = L.new.map(i => row(i, 'q', 'new', UI[i].label, loc(i), true)).join('');
+  const revAll = (P.rv.test ? [] : P.pgRev.map(i => row(i, 'q', 'rev', UI[i].label, 'مراجعة البرنامج · ' + loc(i), false))).concat(srsRows);
+  const testBtn = P.rv.test ? pgRevHtml(P, row, loc) : '';
+  const revDone = L.rev.map(i => row(i, 'q', 'rev', UI[i].label, 'تمّت المراجعة', true)).join('');
+  const pin = (window.PIN && !PIN.get() && !localStorage.getItem('masari.pinskip')) ? `<div class="card" style="border-color:var(--accent)"><b>🔐 فعّل رمز الدخول</b><p class="muted">بياناتك شخصية (مالية، عبادات، ملاحظات). اجعل لها قفلًا برمز سري.</p><div class="btns"><a class="btn pri" href="#/pin">تفعيل الآن</a><button class="btn" data-act="pin-skip">لاحقًا</button></div></div>` : '';
   return `
-  <div class="hero-title">اليوم ${Math.min(dayN, total)} من ${total}</div>
-  <div class="sub">${kline} · بقي ${P.daysLeft} يومًا حتى ${fmtD(S.settings.end, { day: 'numeric', month: 'long' })}</div>
-  ${(window.PIN && !PIN.get() && !localStorage.getItem('masari.pinskip')) ? `<div class="card" style="border-color:var(--accent)"><b>🔐 فعّل رمز الدخول</b><p class="muted">بياناتك شخصية (مالية، عبادات، ملاحظات). اجعل لها قفلًا برمز سري.</p><div class="btns"><a class="btn pri" href="#/pin">تفعيل الآن</a><button class="btn" data-act="pin-skip">لاحقًا</button></div></div>` : ''}${(window.TODAY_TOP || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('')}
+  <div class="hero-title">وردك اليوم</div>
+  <div class="sub">${kline}</div>
+  ${window.wirdHtml ? wirdHtml() : ''}
+  <h2>الصلاة</h2>
+  ${(window.TODAY_TOP || []).map(hk).join('')}
+  ${(window.TODAY_HOOKS || []).map(hk).join('')}
+  <details class="more" style="margin-top:18px"><summary>المزيد: التقدّم، العادات، الكتب، التنبيهات</summary>
   <div class="card sum">
     ${ringHtml(tAll ? dAll / tAll : 1, `${dAll}/${tAll}`, 'مهام اليوم', 120)}
     <div class="sumr"><a href="#/plan" class="sumlink"><b>${c.total}</b>/240 <span class="m">محفوظ في البرنامج</span></a>
       <div class="pbar sm"><i class="po" style="width:${c.official / 2.4}%"></i><i class="pe" style="width:${c.extra / 2.4}%"></i></div>
       <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : c.needExtra ? `الإضافي المطلوب ${c.perWeek} أسبوعيًا` : 'البرنامج الرسمي يكفي'}</span></div>
   </div>
-  ${behindBanner()}
-  <h2>الحفظ <span class="count">· ${P.quota} ${P.quota > 10 ? 'ربعًا' : 'أرباع'} (≈ ${fmt1(P.quota * 604 / 240)} ص)</span></h2>
-  <div class="rows">${newRows || `<div class="empty">${dayKindMsg(P)}</div>`}</div>
-  <h2>المراجعة</h2>
-  <div class="rows">${revRows || '<div class="empty">لا مراجعة مستحقة.</div>'}</div>
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
-  ${(window.TODAY_HOOKS || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('')}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
   ${bRows ? `<h2>الكتب والمتون</h2><div class="rows">${bRows}</div>` : ''}
-  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}`;
+  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
+  <details class="more"><summary>الحفظ بالأرباع · ${P.newList.length}</summary><div class="sub">على هذه القائمة والمراجعات أدناه يُحتسب فتح الهاتف.</div><div class="rows">${doneNew + todayU.map(i => newRow(i, '')).join('') + lateU.map(i => newRow(i, 'استدراك · ')).join('') || `<div class="empty">${dayKindMsg(P)}</div>`}</div></details>
+  <details class="more"><summary>المراجعات المستحقة · ${revAll.length}</summary>${testBtn}<div class="rows">${revDone + revAll.join('') || (testBtn ? '' : '<div class="empty">لا مراجعة مستحقة.</div>')}</div></details>
+  ${pin}</details>`;
 };
 
 views.map = () => {
@@ -474,7 +479,7 @@ views.mushaf = a => {
   const wc = { n: 0 };
   const done = (() => { let all = true; for (let g = g0; g <= g1; g++) if (!S.mread[g]) { all = false; break; } return all; })();
   return `<div class="mp-row mp-top"><button class="btn mp-ar" data-act="mp-go" data-p="${p - 1}" ${p <= 1 ? 'disabled' : ''} aria-label="الصفحة السابقة">▶</button><div class="mp-mid"><input id="mp-page" class="mp-in" type="number" min="1" max="604" value="${p}" aria-label="رقم الصفحة"><span class="sub">/ ٦٠٤ · الحزب ${toAr(hz)} · ${CH[c0].ar}${done ? ' · ✓' : ''}</span></div><button class="btn mp-ar" data-act="mp-go" data-p="${p1 + 1}" ${p1 >= 604 ? 'disabled' : ''} aria-label="الصفحة التالية">◀</button></div>
-  <div id="fol-status" class="sub" role="status"></div><div id="rec-out"></div>
+  ${window.wirdBar ? wirdBar(g0, g1) : ''}<div id="fol-status" class="sub" role="status"></div><div id="rec-out"></div>
   <article class="mushaf ar" id="mp-page-box" dir="rtl" style="font-size:${S.settings.font}px">${qHtml(g0, g1, wc)}</article>
   ${vert && p1 < 604 ? `<button class="btn block" data-act="mp-go" data-p="${p1 + 1}">متابعة: الصفحات التالية ↓</button>` : ''}
   <div id="fol-ctl" class="mp-row"><button class="btn" id="aud-btn" data-act="listen">▶ استماع</button><button class="btn pri" id="fol-btn" data-act="follow">🎙 تلاوة بمتابعة</button><button class="btn" data-act="mp-markpage">${done ? '↺ ألغِ' : '✓ مقروءة'}</button></div>
@@ -489,6 +494,7 @@ views.mushaf = a => {
 };
 function mpGo(p, hl) { p = Math.min(604, Math.max(1, +p || 1)); MP.hl = hl === undefined ? -1 : hl; go('#/mushaf/' + p); }
 function mpAfterRender() {
+  if (window.wirdMark) wirdMark();
   if (MP.hl >= 0) { const el = document.querySelector(`.verse[data-v="${MP.hl}"]`); if (el) { el.classList.add('hl'); setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } MP.hl = -1; }
   if (MP.startG >= 0) { const g = MP.startG; MP.startG = -1; setTimeout(() => { followStart(); if (fol.on) { fol.from = Math.max(0, fol.owner.indexOf(g)); fol.keep = []; folStatus('🎙 اقرأ من ' + refOf(g)); } }, 400); }
 }
