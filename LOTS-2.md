@@ -79,3 +79,6 @@ Même forme que V1 : un compte rendu `docs/rapports/2026-12-codex-V<n>.md`, avec
 |---|---|---|
 | V2 | `origin/essai-fusion-2026-12` | `wird.js` et `wirdui.js` : bornes de versets, passage de sourate, jour sans lecture, dernière semaine, position modifiée à la main |
 | V3 | `origin/essai-fusion-2026-12` | `merge.js` et `sync.js` : une modification perdue, un élément supprimé qui revient, horloges différentes, envoi coupé, ancien format, appareil vide qui écrase un appareil plein |
+| V5 | `origin/multi-ecrans-2026-12` (à partir de `0b6cb33`) | `tabHear`, `tabTake` et `syncWrite` dans `sync.js`, puis les trois cas de V3 : ils doivent maintenant passer. Chercher aussi un ajout perdu entre deux ou trois fenêtres, une fenêtre fermée ou rechargée pendant un envoi, un stockage plein, un message reçu deux fois ou dans le désordre, et toute écriture de `masari.v1` en dehors de `save()` et `syncWrite()` |
+
+Pour V5, créer la branche `codex/V5-relecture-sync-2` depuis `origin/multi-ecrans-2026-12`, puis vérifier avec `node ../verifier-masari.js V5 origin/multi-ecrans-2026-12`. Rejouer chaque défaut trouvé sous Node.

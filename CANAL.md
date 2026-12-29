@@ -54,42 +54,43 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 - Aucun changement ne doit rendre le blocage plus facile à lever.
 
 ## Tableau des lots
-États : à prendre, en cours, à corriger, accepté, intégré.
+États : à prendre, en cours, à corriger, accepté, intégré, branché.
 
 | Ordre | Lot | État | Note |
 |---|---|---|---|
 | 1 | C2 — séance courte sur les versets difficiles | intégré | relu à `6490e77` |
-| 2 | P2 — page de C2 | accepté | relu à `c83207d`, contient C2 |
+| 2 | P2 — page de C2 | branché | relu à `c83207d`, contient C2 |
 | 3 | C4 — export lisible dans Excel | à corriger | relu à `2548a0f`, un seul point |
-| 4 | V3 — relire la synchronisation | accepté | `918e171`, trois cas rejoués ; Claude corrige |
-| 5 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
-| 6 | Q1 — dates et heures impossibles dans la saisie des tâches | à prendre | `LOTS-2.md` |
-| 7 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
-| 8 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
-| 9 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
-| 10 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
-| 11 | P5 — page de C5 | à prendre | `LOTS-2.md` |
-| 12 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
-| 13 | C3 — versets semblables | à prendre |  |
-| 14 | C6 — agenda | à prendre |  |
-| 15 | P6 — page de C6 | à prendre | `LOTS-2.md` |
-| 16 | C8 — finances par mois | à prendre |  |
-| 17 | P8 — page de C8 | à prendre | `LOTS-2.md` |
-| 18 | C10 — veille moins brute | à prendre |  |
-| 19 | C13 — questions BTL1 | à prendre |  |
-| 20 | C9 — repas | à prendre |  |
-| 21 | P9 — page de C9 | à prendre | `LOTS-2.md` |
-| 22 | C11 — cours, reprise et heures | à prendre |  |
-| 23 | P11 — page de C11 | à prendre | `LOTS-2.md` |
-| 24 | C12 — listes DNS | à prendre |  |
-| 25 | C14 — bilan de la semaine | à prendre | `LOTS-2.md` |
-| 26 | C15 — livres, reprise et notes | à prendre | `LOTS-2.md` |
-| 27 | C16 — compétence de la semaine | à prendre | `LOTS-2.md` |
-| 28 | C17 — repas possibles | à prendre | `LOTS-2.md`, après C9 |
-| 29 | C19 — français | à prendre | `LOTS-2.md`, après C13 |
-| 30 | C7 — jeûnes | à prendre |  |
-| 31 | C18 — héritage | à prendre | `LOTS-2.md` |
-| 32 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
+| 4 | V5 — seconde relecture de la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
+| 5 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
+| 6 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
+| 7 | Q1 — dates et heures impossibles dans la saisie des tâches | à prendre | `LOTS-2.md` |
+| 8 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
+| 9 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
+| 10 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
+| 11 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
+| 12 | P5 — page de C5 | à prendre | `LOTS-2.md` |
+| 13 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
+| 14 | C3 — versets semblables | à prendre |  |
+| 15 | C6 — agenda | à prendre |  |
+| 16 | P6 — page de C6 | à prendre | `LOTS-2.md` |
+| 17 | C8 — finances par mois | à prendre |  |
+| 18 | P8 — page de C8 | à prendre | `LOTS-2.md` |
+| 19 | C10 — veille moins brute | à prendre |  |
+| 20 | C13 — questions BTL1 | à prendre |  |
+| 21 | C9 — repas | à prendre |  |
+| 22 | P9 — page de C9 | à prendre | `LOTS-2.md` |
+| 23 | C11 — cours, reprise et heures | à prendre |  |
+| 24 | P11 — page de C11 | à prendre | `LOTS-2.md` |
+| 25 | C12 — listes DNS | à prendre |  |
+| 26 | C14 — bilan de la semaine | à prendre | `LOTS-2.md` |
+| 27 | C15 — livres, reprise et notes | à prendre | `LOTS-2.md` |
+| 28 | C16 — compétence de la semaine | à prendre | `LOTS-2.md` |
+| 29 | C17 — repas possibles | à prendre | `LOTS-2.md`, après C9 |
+| 30 | C19 — français | à prendre | `LOTS-2.md`, après C13 |
+| 31 | C7 — jeûnes | à prendre |  |
+| 32 | C18 — héritage | à prendre | `LOTS-2.md` |
+| 33 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
 
 Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il reste du travail. S'arrêter seulement si « À corriger » contient une consigne d'arrêt.
 
@@ -98,6 +99,7 @@ Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il 
 - **C4** : le nom global est `EXPORTER`. La page `#/sync` (branche `multi-ecrans-2026-12`) charge déjà `exporter.js` et appelle `window.EXPORTER.bundle(S)`, qui rend une liste de `{ name, type, text }`. Pas d'autre page à écrire pour l'export.
 - La limite de trois lots en attente, dans `docs/TASKS.md`, est levée.
 - Les branches `accueil-simple` et `multi-ecrans-2026-12` sont réunies dans `essai-fusion-2026-12` : V1, V2 et V3 se lisent là. Repartir d'une base à jour pour chaque nouveau lot.
+- **Écriture des données** : la clé `masari.v1` n'est écrite que par `save()` ou `syncWrite()`. Aucun autre code ne l'écrit directement avec `localStorage.setItem`, sinon une modification peut se perdre entre deux fenêtres.
 - **C1** passe en dernier. Le programme est de deux quarts par jour, et l'utilisateur peut en ajouter. Le retard et la date de fin ne sont pas un problème : pas d'alerte, pas de reproche, pas d'objectif recalculé. Les fonctions rendent des données neutres, affichées seulement si on les demande.
 - **V1** est une relecture croisée, sans modifier le code : le code est maintenant dans `essai-fusion-2026-12`. Lire surtout `followEval` dans `app.js` et `tests/follow.test.js`. Chercher une erreur réelle qui ne serait plus signalée, et une récitation juste qui serait encore marquée fausse. Livrer dans `codex/V1-relecture-suivi` le compte rendu `docs/rapports/2026-12-codex-V1.md`, avec chaque cas reproductible sous Node.
 
