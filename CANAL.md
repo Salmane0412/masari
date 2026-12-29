@@ -61,16 +61,16 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 | 1 | C2 — séance courte sur les versets difficiles | intégré | relu à `6490e77` |
 | 2 | P2 — page de C2 | branché | relu à `c83207d`, contient C2 |
 | 3 | C4 — export lisible dans Excel | intégré | relu à `e379b85` |
-| 4 | V6 — troisième relecture de la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
+| 4 | V6 — troisième relecture de la synchronisation | accepté | `45f022e`, trois cas rejoués ; Claude corrige |
 | 5 | V5 — seconde relecture de la synchronisation | accepté | `f8196b2`, corrigé par Claude, voir V6 |
 | 6 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
 | 7 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
 | 8 | Q1 — dates et heures impossibles dans la saisie des tâches | intégré | relu à `51900e2` |
 | 9 | Q2 — une seule flèche de retour dans les finances | accepté | relu à `1040ce5` |
 | 10 | Q3 — essai avec deux ans de données | accepté | relu à `a32d200` |
-| 11 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
-| 12 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
-| 13 | P5 — page de C5 | à prendre | `LOTS-2.md` |
+| 11 | Q4 — contraste et boutons sans nom | accepté | `c8cbe38`, Claude corrige |
+| 12 | C5 — saisie en 30 secondes et sommeil | accepté | relu à `8f27786` |
+| 13 | P5 — page de C5 | accepté | relu à `05bdc1d`, contient C5 |
 | 14 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
 | 15 | C3 — versets semblables | à prendre |  |
 | 16 | C6 — agenda | à prendre |  |
