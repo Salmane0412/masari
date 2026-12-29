@@ -11,8 +11,9 @@ import android.view.accessibility.AccessibilityNodeInfo
  * Le gardien. Ordre des règles :
  * 1) appli bannie → toujours bloquée (et sa page dans le Play Store) ;
  * 2) toujours autorisée / système / clavier / écran d'accueil → libre ;
- * 3) budget de temps (ex. Telegram 20 min/jour) → bloquée quand il est épuisé ;
- * 4) « jusqu'à la fin des tâches » → bloquée tant que la journée n'est pas validée.
+ * 3) mode nuit → bloquée pendant la plage active ;
+ * 4) budget de temps → bloquée quand il est épuisé ;
+ * 5) « jusqu'à la fin des tâches » → bloquée tant que la journée n'est pas validée.
  */
 class BlockerService : AccessibilityService() {
     private var lastBlock = 0L
@@ -85,8 +86,13 @@ class BlockerService : AccessibilityService() {
         if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             // تطبيق ظلّ في المقدمة دون حدث تبديل (استئناف من التطبيقات الأخيرة مثلًا): نعيد الفحص عند تغيّر المحتوى، فلا يفلت المتصفح بضع دقائق
             if (pkg != packageName && pkg !in alwaysAllowed && pkg !in launchers && pkg !in cfg.allowed) {
-                val spent = cfg.budgets[pkg]?.let { it * 60L - Policy.usedSec(this, pkg) <= 0 } == true
-                val why = if (pkg in cfg.banned) "banned" else if (spent) "budget" else if (!Store.unlocked(this) && (cfg.blockAll || pkg in cfg.until)) "until" else null
+                val why = when {
+                    pkg in cfg.banned -> "banned"
+                    Policy.nightNow(cfg) -> "night"
+                    cfg.budgets[pkg]?.let { it * 60L - Policy.usedSec(this, pkg) <= 0 } == true -> "budget"
+                    !Store.unlocked(this) && (cfg.blockAll || pkg in cfg.until) -> "until"
+                    else -> null
+                }
                 // لا نحجب إلا إن كانت نافذة هذا التطبيق هي النشطة فعلًا (لا فقاعة أو نافذة خلفية)
                 if (why != null && rootInActiveWindow?.packageName?.toString() == pkg) block(why, pkg)
             }
@@ -98,6 +104,7 @@ class BlockerService : AccessibilityService() {
 
         if (pkg in cfg.banned) { Events.add(this, "banned"); Partner.send(this, "محاولة فتح تطبيق محظور", label(pkg), "banned", 3, 60); block("banned"); return }
         if (pkg in cfg.allowed) return
+        if (Policy.nightNow(cfg)) { block("night", pkg); return }
         val budget = cfg.budgets[pkg]
         if (budget != null) {
             val left = budget * 60L - Policy.usedSec(this, pkg)
