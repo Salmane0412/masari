@@ -67,7 +67,7 @@
       <button class="btn sm" data-ph="open" data-k="dnd">أو استعمل «عدم الإزعاج» في أندرويد مع جهات الاتصال المهمة</button></div>
     <div class="card rule"><b>🌐 حجب المواقع</b><label class="check"><input type="checkbox" id="ph-web" ${d.webBlock ? 'checked' : ''}> احجب هذه المواقع حتى إنهاء مهام اليوم (والإباحية دائمًا)</label>
       <textarea id="ph-domains" dir="ltr" rows="3" style="min-height:80px">${esc((d.domains || []).join('\n'))}</textarea></div>
-    <div class="card rule"><b>🌙 وضع الليل</b><span class="sub">في هذه الفترة يُغلق كل شيء إلا المكالمات والرسائل والخرائط والدفع والتطبيقات المسموحة دائمًا، حتى بعد إنهاء المهام. التقصير يحتاج انتظار ٢٤ ساعة، والتطويل فوري.</span>
+    <div class="card rule"><b>🌙 وضع الليل</b><span class="sub">في هذه الفترة يُغلق كل شيء إلا المكالمات والرسائل والخرائط والدفع والتطبيقات المسموحة دائمًا، حتى بعد إنهاء المهام. إذا غطّت الفترة الجديدة كل الفترة الحالية تُطبّق فورًا. وإلّا فتُطبّق بعد انتظار ٢٤ ساعة أو برمز الشريك.</span>
       <label class="field"><span>من</span><input type="time" id="ph-n-from" value="${nt(d.nightFrom)}"></label>
       <label class="field"><span>إلى</span><input type="time" id="ph-n-to" value="${nt(d.nightTo)}"></label>
       <span class="sub">اتركهما فارغين لإيقافه. قبل بدايته بنصف ساعة يصلك تذكير لتستبدل الشاشة بقراءة أو مراجعة.</span></div>

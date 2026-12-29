@@ -859,6 +859,24 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i 
 const sample = (arr, n) => shuffle(arr.slice()).slice(0, Math.max(0, n));
 const clip = (w, n, fromEnd) => fromEnd ? (w.length > n ? '… ' : '') + w.slice(-n).join(' ') : w.slice(0, n).join(' ') + (w.length > n ? ' …' : '');
 const chapterAyas = c => Array.from({ length: CH[c].n }, (_, k) => first[c] + k);
+const quizTextKey = t => normAr(t).replace(/\s+/g, ' ').trim();
+function verseOptions(correct, display, preferred, fallback, preferredLimit, minPreferred = 0) {
+  const answer = display(correct), opts = [{ t: answer, ok: true }];
+  const seen = new Set([quizTextKey(answer)]);
+  const fill = (pool, size) => {
+    for (const g of shuffle(pool.slice())) {
+      if (opts.length === size) break;
+      const t = display(g), key = quizTextKey(t);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      opts.push({ t });
+    }
+  };
+  fill(preferred, preferredLimit + 1);
+  if (opts.length < minPreferred + 1) return null;
+  fill(fallback, 4);
+  return opts.length === 4 ? shuffle(opts) : null;
+}
 function poolFor(scope, h) {
   const out = new Set(), addUnit = i => { for (let g = qStart[i]; g < qStart[i + 1]; g++) out.add(g); };
   if (scope === 'weak') weakAyas().forEach(g => out.add(g));
@@ -869,21 +887,14 @@ function poolFor(scope, h) {
   else S.units.forEach((u, i) => { if (u.s === 'mem') addUnit(i); });
   return [...out];
 }
-// يأخذ من المرشحين (بالترتيب) n نصوص مختلفة عن الجواب وعن بعضها كما تظهر على الشاشة
-function uniqOpts(right, cands, show, n) {
-  const key = t => normAr(t).replace(/…/g, '').trim(), seen = new Set([key(show(right))]), out = [];
-  for (const k of cands) { if (out.length >= n) break; const t = key(show(k)); if (t && !seen.has(t)) { seen.add(t); out.push(k); } }
-  return out;
-}
 function qNext(g) {
   const [c, v] = Q.ayas[g]; if (v >= CH[c].n) return null;
   const W = wordsOf(g); if (W.length < 3) return null;
   const nxt = g + 1, same = chapterAyas(c).filter(k => k !== g && k !== nxt);
   const fw = normAr(wordsOf(nxt)[0]), sim = same.filter(k => normAr(wordsOf(k)[0]) === fw);
-  const s2 = sample(sim, 2), dis = uniqOpts(nxt, [...s2, ...shuffle(same.filter(k => !s2.includes(k)))], k => clip(wordsOf(k), 9), 3);
-  if (dis.length < 3) return null;
-  const opts = shuffle([{ t: clip(wordsOf(nxt), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
-  return { type: 'next', g, prompt: clip(W, 14, true), ask: 'ما الآية التالية؟', opts, ref: refOf(nxt), full: Q.ayas[nxt][2] };
+  const opts = verseOptions(nxt, k => clip(wordsOf(k), 9), sim, same, 2);
+  if (!opts) return null;
+  return { type: 'next', g, prompt: clip(W, 14, true), ask: `ما الآية التالية؟ (${refOf(g)})`, opts, ref: refOf(nxt), full: Q.ayas[nxt][2] };
 }
 function qCloze(g) {
   const W = wordsOf(g); if (W.length < 5) return null;
@@ -895,11 +906,27 @@ function qCloze(g) {
   const opts = shuffle([{ t: corr, ok: true }, ...sample(cand, 3).map(t => ({ t }))]);
   return { type: 'cloze', g, prompt: W.map((w, i) => i === k ? '＿＿＿＿' : w).join(' '), ask: 'ما الكلمة الناقصة؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
+const surahVerseKey = (c, v, words) => quizTextKey((v === 1 && c !== 1 && c !== 9 ? words.slice(BISM_TOKENS) : words).join(' '));
+let surahByText;
+function surahIndex() {
+  if (surahByText) return surahByText;
+  const full = new Map(), prompts = new Map();
+  // 0 indique un texte commun à plusieurs sourates.
+  const add = (index, key, chapter) => index.set(key, index.has(key) && index.get(key) !== chapter ? 0 : chapter);
+  Q.ayas.forEach(([c, v], g) => {
+    const words = wordsOf(g);
+    add(full, surahVerseKey(c, v, words), c);
+    add(prompts, quizTextKey(clip(words, 16)), c);
+  });
+  return surahByText = { full, prompts };
+}
 function qSurah(g) {
-  const c = Q.ayas[g][0], W = wordsOf(g); if (W.length < 3) return null;
+  const [c, v] = Q.ayas[g], W = wordsOf(g); if (W.length < 3) return null;
+  const prompt = clip(W, 16), { full, prompts } = surahIndex();
+  if (full.get(surahVerseKey(c, v, W)) === 0 || prompts.get(quizTextKey(prompt)) === 0) return null;
   const others = Q.chapters.map(x => x[0]).filter(x => x !== c);
   const opts = shuffle([{ t: 'سورة ' + CH[c].ar, ok: true }, ...sample(others, 3).map(x => ({ t: 'سورة ' + CH[x].ar }))]);
-  return { type: 'surah', g, prompt: clip(W, 16), ask: 'من أي سورة هذه الآية؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
+  return { type: 'surah', g, prompt, ask: 'من أي سورة هذه الآية؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
 let _mut = null;
 const mutKey = (W, n) => W.slice(0, n).map(normAr).join(' ');
@@ -910,26 +937,21 @@ function mutIdx() {
 }
 function qMut(g) {
   const W = wordsOf(g); if (W.length < 6) return null;
-  const tail = x => wordsOf(x).slice(3).join(' '), nt = x => normAr(tail(x));
-  const seen = new Set([nt(g)]), sims = [];
-  (mutIdx()[mutKey(W, 3)] || []).forEach(k => { if (k !== g && !seen.has(nt(k))) { seen.add(nt(k)); sims.push(k); } });
-  if (sims.length < 2) return null;
-  const clipT = x => { const t = wordsOf(x).slice(3); return t.slice(0, 7).join(' ') + (t.length > 7 ? ' …' : ''); };
-  const c = Q.ayas[g][0], more = shuffle(chapterAyas(c).filter(k => k !== g && wordsOf(k).length > 6));
-  const dis = uniqOpts(g, [...shuffle(sims), ...more], clipT, 3);
-  if (dis.length < 3) return null;
-  const opts = shuffle([{ t: clipT(g), ok: true }, ...dis.map(k => ({ t: clipT(k) }))]);
-  return { type: 'mut', g, prompt: W.slice(0, 3).join(' ') + ' …', ask: 'آية متشابهة: أكمل بما بعد البداية', opts, ref: refOf(g), full: Q.ayas[g][2] };
+  const sims = mutIdx()[mutKey(W, 3)] || [];
+  if (sims.length < 3) return null;
+  const same = chapterAyas(Q.ayas[g][0]).filter(k => wordsOf(k).length > 6);
+  const opts = verseOptions(g, k => clip(wordsOf(k).slice(3), 7), sims, same, 3, 2);
+  if (!opts) return null;
+  return { type: 'mut', g, prompt: W.slice(0, 3).join(' ') + ' …', ask: `آية متشابهة: أكمل بما بعد البداية (${refOf(g)})`, opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
 function qPrev(g) {
   const [c, v] = Q.ayas[g]; if (v <= 1) return null;
   const W = wordsOf(g); if (W.length < 3) return null;
   const prv = g - 1, same = chapterAyas(c).filter(k => k !== g && k !== prv);
   const lw = x => normAr(wordsOf(x).slice(-1)[0] || ''), sim = same.filter(k => lw(k) === lw(prv));
-  const s2 = sample(sim, 2), dis = uniqOpts(prv, [...s2, ...shuffle(same.filter(k => !s2.includes(k)))], k => clip(wordsOf(k), 9), 3);
-  if (dis.length < 3) return null;
-  const opts = shuffle([{ t: clip(wordsOf(prv), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
-  return { type: 'prev', g, prompt: clip(W, 14, true), ask: 'ما الآية السابقة؟', opts, ref: refOf(prv), full: Q.ayas[prv][2] };
+  const opts = verseOptions(prv, k => clip(wordsOf(k), 9), sim, same, 2);
+  if (!opts) return null;
+  return { type: 'prev', g, prompt: clip(W, 14, true), ask: `ما الآية السابقة؟ (${refOf(g)})`, opts, ref: refOf(prv), full: Q.ayas[prv][2] };
 }
 function qOrder(g) {
   const [c, v] = Q.ayas[g]; if (v + 2 > CH[c].n) return null;

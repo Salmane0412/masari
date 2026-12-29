@@ -20,6 +20,8 @@ import java.time.ZoneId
 /** Rappels natifs (fonctionnent application fermée) : adhan, rappels de Masari, rapport du soir, mise à jour à minuit. */
 object Alarms {
     const val CH_SALAT = "masari_salat"; const val CH_REM = "masari_remind"
+    private const val CH_WAKE = "masari_wake"
+    const val WAKE_ID = 310
     private fun p(c: Context) = c.getSharedPreferences("masari", Context.MODE_PRIVATE)
 
     fun channels(c: Context) {
@@ -29,6 +31,9 @@ object Alarms {
         s.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         nm.createNotificationChannel(s)
         nm.createNotificationChannel(NotificationChannel(CH_REM, "تذكيرات مساري", NotificationManager.IMPORTANCE_DEFAULT))
+        val wake = NotificationChannel(CH_WAKE, "منبّه الاستيقاظ", NotificationManager.IMPORTANCE_HIGH)
+        wake.setSound(null, null)
+        nm.createNotificationChannel(wake)
     }
 
     fun setPrayer(c: Context, json: String) { p(c).edit().putString("prayer", json).apply(); scheduleAll(c) }
@@ -53,11 +58,10 @@ object Alarms {
     }
     private fun ms(d: LocalDate, minutes: Int): Long = LocalDateTime.of(d, java.time.LocalTime.of((minutes / 60) % 24, minutes % 60)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    fun scheduleAll(c: Context) {
+    fun scheduleAll(c: Context, includeWake: Boolean = true) {
         channels(c)
         val am = c.getSystemService(AlarmManager::class.java)
         for (code in 100..140) am.cancel(pi(c, code, emptyMap()))
-        am.cancel(pi(c, 310, emptyMap()))
         for (code in 200..260) am.cancel(pi(c, code, emptyMap()))
         // 1) الصلوات: اليوم وغدًا
         try {
@@ -82,15 +86,7 @@ object Alarms {
             val a = JSONArray(p(c).getString("reminders", "[]")!!)
             for (i in 0 until minOf(a.length(), 60)) { val r = a.getJSONObject(i); at(c, r.getLong("at"), 200 + i, mapOf("kind" to "remind", "title" to r.optString("title"), "text" to r.optString("text"))) }
         } catch (e: Exception) { }
-        // réveil
-        try {
-            val w = JSONObject(p(c).getString("wake", "{}")!!)
-            if (w.optBoolean("on", false) || w.optInt("on", 0) == 1) {   // la page envoie true/false, pas 1/0
-                val min = w.getInt("h") * 60 + w.getInt("m")
-                val t0 = ms(LocalDate.now(), min)
-                at(c, if (t0 > System.currentTimeMillis()) t0 else ms(LocalDate.now().plusDays(1), min), 310, mapOf("kind" to "wake"))
-            }
-        } catch (e: Exception) { }
+        if (includeWake) scheduleWake(c)
         // 3) تقرير المساء للشريك 22:00، و4) إعادة الجدولة بعد منتصف الليل
         val today = LocalDate.now()
         val rep = ms(today, 22 * 60).let { if (it < System.currentTimeMillis()) ms(today.plusDays(1), 22 * 60) else it }
@@ -98,16 +94,60 @@ object Alarms {
         at(c, ms(today.plusDays(1), 5), 301, mapOf("kind" to "resched"))
     }
 
-    /** Réveil : notification plein écran (seul moyen fiable de lancer une activité depuis l'arrière-plan) + tentative directe. */
-    fun fireWake(c: Context) {
+    private fun wakeActivity(c: Context) =
+        Intent(c, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+    private fun wakeConfig(c: Context): JSONObject? =
+        try { JSONObject(p(c).getString("wake", "{}")!!).takeIf { it.optBoolean("on", false) || it.optInt("on", 0) == 1 }   /* la page envoie true/false, pas 1/0 */ }
+        catch (_: org.json.JSONException) { null }
+
+    @Synchronized fun scheduleWake(c: Context) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val oldIntent = Intent(c, AlarmReceiver::class.java).setAction("masari.alarm.$WAKE_ID")
+        val old = PendingIntent.getBroadcast(c, WAKE_ID, oldIntent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+        if (old != null) {
+            am.cancel(old)
+            old.cancel()
+        }
+        val w = wakeConfig(c) ?: return
+        val hour = w.optInt("h", -1)
+        val minute = w.optInt("m", -1)
+        if (hour !in 0..23 || minute !in 0..59) return
+        val zone = ZoneId.systemDefault()
+        val now = java.time.ZonedDateTime.now(zone)
+        val local = now.toLocalDate().atTime(hour, minute)
+        val today = local.atZone(zone)
+        val next = if (today.isAfter(now)) today else local.plusDays(1).atZone(zone)
+        val whenMs = next.toInstant().toEpochMilli()
+        val extras = mapOf("kind" to "wake", "zone" to zone.id)
+        // AlarmClock identifie un réveil demandé par l'utilisateur, y compris au déclenchement en arrière-plan.
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+                val show = PendingIntent.getActivity(c, WAKE_ID, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(whenMs, show), pi(c, WAKE_ID, extras))
+                return
+            }
+        } catch (_: SecurityException) { }
+        at(c, whenMs, WAKE_ID, extras)
+    }
+
+    fun wakeNotification(c: Context, fallback: Boolean = false): Notification {
         channels(c)
-        val it = Intent(c, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pi = PendingIntent.getActivity(c, 7, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CH_SALAT) else Notification.Builder(c)
-        b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("مساري: استيقظ").setContentText("المس لإيقاف المنبّه")
-            .setCategory(Notification.CATEGORY_ALARM).setOngoing(true).setContentIntent(pi).setFullScreenIntent(pi, true)
-        try { c.getSystemService(NotificationManager::class.java).notify(310, b.build()) } catch (e: SecurityException) { }
-        try { c.startActivity(it) } catch (e: Exception) { }
+        val open = PendingIntent.getActivity(c, 7, wakeActivity(c), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(c, if (fallback) CH_SALAT else CH_WAKE)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("مساري: استيقظ")
+            .setContentText("المس لإيقاف المنبّه").setCategory(Notification.CATEGORY_ALARM)
+            .setOngoing(true).setContentIntent(open).setFullScreenIntent(open, true).build()
+    }
+
+    fun fireWake(c: Context) {
+        if (wakeConfig(c) == null) return
+        WakeService.begin(c)
+        if (!WakeService.start(c)) {
+            try { c.getSystemService(NotificationManager::class.java).notify(WAKE_ID, wakeNotification(c, fallback = true)) }
+            catch (_: SecurityException) { }
+        }
+        try { c.startActivity(wakeActivity(c)) } catch (_: RuntimeException) { }
     }
 
     fun notify(c: Context, ch: String, id: Int, title: String, text: String) {
@@ -142,13 +182,23 @@ class AlarmReceiver : BroadcastReceiver() {
         when (i.getStringExtra("kind")) {
             "salat" -> Alarms.notify(c, Alarms.CH_SALAT, 1, i.getStringExtra("title") ?: "", i.getStringExtra("text") ?: "")
             "pre", "remind" -> Alarms.notify(c, Alarms.CH_REM, (System.currentTimeMillis() % 100000).toInt() + 10, i.getStringExtra("title") ?: "", i.getStringExtra("text") ?: "")
-            "wake" -> { Alarms.fireWake(c); Alarms.scheduleAll(c) }
-            "report" -> { Partner.report(c); Alarms.scheduleAll(c) }
-            "resched" -> Alarms.scheduleAll(c)
+            "wake" -> {
+                val zone = i.getStringExtra("zone")
+                if (zone == null || zone == ZoneId.systemDefault().id) Alarms.fireWake(c)
+                Alarms.scheduleWake(c)
+            }
+            "report" -> { Partner.report(c); Alarms.scheduleAll(c, includeWake = false) }
+            "resched" -> Alarms.scheduleAll(c, includeWake = false)
         }
     }
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Alarms.scheduleAll(c); Watchdog.check(c) }
+    override fun onReceive(c: Context, i: Intent) {
+        val action = i.action
+        val timeChanged = action == Intent.ACTION_TIME_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED
+        Store.clockCheck(c, timeChanged = timeChanged)
+        if (action == Intent.ACTION_BOOT_COMPLETED) { Alarms.scheduleAll(c); Watchdog.check(c) }
+        if (timeChanged) Alarms.scheduleWake(c)
+    }
 }

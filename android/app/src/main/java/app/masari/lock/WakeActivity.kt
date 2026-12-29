@@ -2,8 +2,6 @@ package app.masari.lock
 
 import android.app.Activity
 import android.graphics.Color
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.text.Editable
@@ -22,23 +20,13 @@ import java.util.Locale
 
 /** Réveil Masari : la sonnerie ne s'arrête qu'après avoir écrit une phrase à la main (sans coller), puis voix « Bonjour <prénom> » + tâches du jour. */
 class WakeActivity : Activity(), TextToSpeech.OnInitListener {
-    private var ring: android.media.Ringtone? = null
     private var tts: TextToSpeech? = null
     private var greeting = ""
     private var last = ""
-    private val h = android.os.Handler(android.os.Looper.getMainLooper())
-    private var vol = 0
-    /** Certains téléphones (Moto Actions, « prendre pour couper le son ») mettent le volume d'alarme à 0 dès qu'on les prend en main : on le remet au niveau de départ tant que la phrase n'est pas écrite. */
-    private val keepVol = object : Runnable {
-        override fun run() {
-            val am = getSystemService(android.media.AudioManager::class.java)
-            try { if (am.getStreamVolume(android.media.AudioManager.STREAM_ALARM) < vol) am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, vol, 0) } catch (e: Exception) { }
-            h.postDelayed(this, 1000)
-        }
-    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        if (!WakeService.active(this)) { finish(); return }
         if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -49,14 +37,6 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
         greeting = "Bonjour $name." + if (list.isEmpty()) " Pas de tâche prévue aujourd'hui." else " Aujourd'hui : " + list.joinToString(". ")
         val phrases = cfg.optJSONArray("phrases")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.length >= 12 } } ?: emptyList()
         val target = (if (phrases.isEmpty()) DEFAULT_PHRASES else phrases).let { it[(System.currentTimeMillis() / 86_400_000L % it.size).toInt()] }
-
-        try {
-            ring = RingtoneManager.getRingtone(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)).also {
-                if (android.os.Build.VERSION.SDK_INT >= 28) it.isLooping = true
-                it.audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(); it.play() }
-        } catch (e: Exception) { }
-        vol = getSystemService(android.media.AudioManager::class.java).getStreamVolume(android.media.AudioManager.STREAM_ALARM)
-        h.postDelayed(keepVol, 1000)
 
         val col = LinearLayout(this); col.orientation = LinearLayout.VERTICAL
         col.setPadding(40, 100, 40, 40); col.setBackgroundColor(Color.parseColor("#0E1A24")); col.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -93,10 +73,13 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
         col.addView(input); setContentView(col)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (WakeService.active(this)) WakeService.start(this)
+    }
+
     private fun done() {
-        h.removeCallbacks(keepVol)
-        ring?.stop(); ring = null
-        try { getSystemService(android.app.NotificationManager::class.java).cancel(310) } catch (e: Exception) { }
+        if (!WakeService.dismiss(this)) return
         Events.add(this, "wake_ok")
         tts = TextToSpeech(this, this)
         findViewById<View>(android.R.id.content).let { (it as? android.view.ViewGroup)?.removeAllViews() }
@@ -104,7 +87,7 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onInit(st: Int) {
-        if (st != TextToSpeech.SUCCESS) return
+        if (st != TextToSpeech.SUCCESS) { finishAndRemoveTask(); return }
         tts?.language = Locale.FRENCH
         tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
             override fun onStart(id: String?) {}
@@ -116,7 +99,7 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { /* le retour ne coupe pas la sonnerie */ }
-    override fun onDestroy() { h.removeCallbacks(keepVol); ring?.stop(); tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
 
     private fun norm(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "").replace(Regex("\\s+"), " ").trim()
     companion object {

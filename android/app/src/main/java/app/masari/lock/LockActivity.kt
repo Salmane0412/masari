@@ -40,7 +40,7 @@ class LockActivity : Activity() {
             if (req == 0L) {
                 root.addView(label("هذه الشاشة قد تُستعمل لحذف مساري أو إيقاف حمايته. إن كنت متأكدًا فاطلب الإلغاء: ينتظر ٢٤ ساعة ثم تُفتح لك نافذة ٣٠ دقيقة.", 17f))
                 root.addView(button("اطلب إلغاء الحماية") {
-                    Store.setDisableReq(this, System.currentTimeMillis()); Events.add(this, "protect"); Partner.send(this, "طلب إلغاء الحماية", "طلب إلغاء حماية مساري (تُفتح بعد 24 ساعة).", "disable"); Toast.makeText(this, "سُجّل الطلب. عُد بعد ٢٤ ساعة.", Toast.LENGTH_LONG).show(); goHome()
+                    Store.requestDisable(this); Events.add(this, "protect"); Partner.send(this, "طلب إلغاء الحماية", "طلب إلغاء حماية مساري (تُفتح بعد 24 ساعة).", "disable"); Toast.makeText(this, "سُجّل الطلب. عُد بعد ٢٤ ساعة.", Toast.LENGTH_LONG).show(); goHome()
                 })
             } else {
                 val h = Store.disableRemainingMs(this) / 3600_000L
@@ -52,7 +52,7 @@ class LockActivity : Activity() {
             pin.setTextColor(Color.WHITE); pin.setHintTextColor(Color.GRAY); pin.gravity = Gravity.CENTER
             root.addView(label("أو أدخل رمز شريكك لفتح الإعدادات 10 دقائق:", 16f)); root.addView(pin)
             root.addView(button("فتح الإعدادات برمز الشريك") {
-                val wait = Store.lockedUntil(this) - System.currentTimeMillis()
+                val wait = Store.lockRemainingMs(this)
                 if (wait > 0) { Toast.makeText(this, "محاولات كثيرة. انتظر ${wait / 60000 + 1} دقيقة.", Toast.LENGTH_LONG).show(); return@button }
                 if (Codes.verifyPartner(this, pin.text.toString())) {
                     Store.clearFails(this); Store.setSettingsPass(this); Events.add(this, "partner_settings")
@@ -104,7 +104,7 @@ class LockActivity : Activity() {
         input.setTextColor(Color.WHITE); input.setHintTextColor(Color.GRAY); input.gravity = Gravity.CENTER
         root.addView(input)
         root.addView(button("فتح") {
-            val wait = Store.lockedUntil(this) - System.currentTimeMillis()
+            val wait = Store.lockRemainingMs(this)
             if (wait > 0) { Toast.makeText(this, "محاولات كثيرة. انتظر ${wait / 60000 + 1} دقيقة.", Toast.LENGTH_LONG).show(); return@button }
             val code = input.text.toString()
             if (reason == "budget") {

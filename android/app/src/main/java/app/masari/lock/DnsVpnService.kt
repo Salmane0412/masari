@@ -96,7 +96,7 @@ class DnsVpnService : VpnService() {
     /** Le mode nuit est recalculé au plus toutes les 30 s (cette fonction est appelée à chaque requête DNS). */
     private fun nightCached(): Boolean {
         val n = System.currentTimeMillis()
-        if (n - nightAt > 30_000) { nightVal = Policy.nightNow(Policy.current(this)); nightAt = n }
+        if (n - nightAt > 30_000) { nightVal = Policy.nightNow(this, Policy.current(this)); nightAt = n }
         return nightVal
     }
 
