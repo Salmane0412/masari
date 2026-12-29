@@ -63,6 +63,9 @@ function seedUnits(t) {
 }
 function ensure() { S.errors = S.errors || {}; S.mread = S.mread || {}; S.mmem = S.mmem || {}; S.mushaf = S.mushaf || { last: 1 }; S.tests = S.tests || []; S.units.forEach(u => { if (u.pri === undefined) u.pri = 0; }); const s = S.settings; if (s.reciter === undefined) s.reciter = 'Alafasy_128kbps'; if (s.arep === undefined) s.arep = 1; if (s.tjOn === undefined) s.tjOn = true; s.tjCol = s.tjCol || {}; s.tjOff = s.tjOff || {};
   S.health = S.health || { sex: 'm', age: '', h: '', w: '', gw: '', act: 1.375, pace: 0.5, weights: [], done: {} }; S.focus = S.focus || {}; S.faidas = S.faidas || []; S.fcats = S.fcats || ['عقيدة وتوحيد', 'تفسير وعلوم القرآن', 'حديث وعلومه', 'فقه وأصوله', 'سيرة وتاريخ', 'لغة وأدب', 'تزكية وسلوك', 'فوائد منوعة']; if (S.health.seeded === 1 && S.health.gw === '100') { S.health.gw = ''; S.health.seeded = 2; } if (!S.prog || S.prog.v !== 2) { S.prog = window.PROG.blank('2026-11-08', '2027-02-08'); S.settings.start = '2026-11-08'; S.settings.end = '2027-02-07'; } if (!S.health.seeded) S.health.seeded = 1; S.lock = S.lock || { mode: 'self', secret: randB32() }; if (!S.settings.quizSec) S.settings.quizSec = 20;
+  // تاريخ واحد للنهاية: S.prog.end (أول يوم بعد الموعد). settings.end نسخة تابعة له، للأجهزة ذات الإصدار القديم.
+  if (S.prog.end === '2027-02-08' && /^\d{4}-\d\d-\d\d$/.test(s.end || '') && s.end !== '2027-02-07') S.prog.end = addDays(s.end, 1); // موعد غيّرتَه قديمًا من الإعدادات
+  s.end = addDays(S.prog.end, -1);
   if (s.base === undefined) s.base = S.units.filter(u => u.s !== 'mem').length;
   if (!S.pv) { S.pv = 1; NEW_ORDER.forEach(c => { for (let i = 0; i < NQ; i++) if (S.units[i].s === 'none' && overlapsCh(i, c)) S.units[i].pri = 1; }); } }
 function load() {
@@ -104,8 +107,8 @@ const logCount = L => L ? L.new.length + L.rev.length + L.bnew.length + L.brev.l
 
 /* ---------- journal d'erreurs (par verset) ---------- */
 const errScore = g => { const e = S.errors[g]; return e ? e.n - 2 * (e.ok || 0) : 0; };
-function noteError(g, k = 1) { const e = S.errors[g] = S.errors[g] || { n: 0, ok: 0, last: null }; e.n += k; e.last = todayStr(); }
-function noteOk(g) { const e = S.errors[g]; if (e) e.ok = (e.ok || 0) + 1; }
+function noteError(g, k = 1) { const e = S.errors[g] = S.errors[g] || { n: 0, ok: 0, last: null }; e.n += k; e.last = todayStr(); e.lastOk = null; }
+function noteOk(g) { const e = S.errors[g]; if (e) { e.ok = (e.ok || 0) + 1; e.lastOk = todayStr(); } }
 const weakAyas = () => Object.keys(S.errors).map(Number).filter(g => errScore(g) > 0).sort((a, b) => errScore(b) - errScore(a) || (S.errors[b].last > S.errors[a].last ? 1 : -1));
 const refOf = g => `${CH[Q.ayas[g][0]].ar} ${toAr(Q.ayas[g][1])}`;
 function commitErrors(i) { // appelé à la fin d'une séance Coran
@@ -127,7 +130,7 @@ const newRank = i => { const k = NEW_ORDER.findIndex(c => overlapsCh(i, c)); ret
 /* ---------- plan du jour ---------- */
 function plan() {
   const t = todayStr(), L = S.log[t] || { new: [], rev: [], bnew: [], brev: [] };
-  const daysLeft = Math.max(1, diffDays(t, S.settings.end) + 1);
+  const daysLeft = Math.max(1, diffDays(t, S.prog.end));
   const keys = [...Array(NQ).keys()];
   const isPri = i => S.units[i].pri && S.units[i].s !== 'mem';
   keys.sort((a, b) => a - b);
@@ -285,7 +288,7 @@ views.today = () => {
     ${ringHtml(tAll ? dAll / tAll : 1, `${dAll}/${tAll}`, 'مهام اليوم', 120)}
     <div class="sumr"><a href="#/plan" class="sumlink"><b>${c.total}</b>/240 <span class="m">محفوظ في البرنامج</span></a>
       <div class="pbar sm"><i class="po" style="width:${c.official / 2.4}%"></i><i class="pe" style="width:${c.extra / 2.4}%"></i></div>
-      <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : c.needExtra ? `الإضافي المطلوب ${c.perWeek} أسبوعيًا` : 'البرنامج الرسمي يكفي'}</span></div>
+      <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : `المتبقي ${c.remaining}`}</span></div>
   </div>
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
@@ -349,13 +352,13 @@ views.stats = () => {
   const firstDay = Object.keys(S.log).sort()[0]; const span = Math.min(14, Math.max(1, firstDay ? diffDays(firstDay, t) + 1 : 1));
   const rate = newDone / span, remaining = c.none + c.rel + c.prog;
   const proj = rate > 0 ? addDays(t, Math.ceil(remaining / rate)) : null;
-  const need = remaining / Math.max(1, diffDays(t, S.settings.end) + 1);
+  const need = remaining / Math.max(1, diffDays(t, S.prog.end));
   const total = Object.values(S.log).reduce((n, L) => n + logCount(L), 0);
   return `<div class="hero-title">التقدّم</div>
   <div class="kpis"><div class="kpi"><b>${streak}</b><span>أيام متتالية</span></div><div class="kpi"><b>${total}</b><span>جلسات منجزة</span></div><div class="kpi"><b>${Math.round(100 * pagesOf('mem') / 604)}%</b><span>من القرآن محفوظ</span></div></div>
   <h2>آخر 14 أسبوعًا</h2><div class="heat">${cells.join('')}</div>
   <h2>الوتيرة</h2>
-  <p style="margin:6px 0">بقي <b>${remaining} ربعًا</b> (≈ ${Math.round(remaining * 604 / 240)} ص) للحفظ. للانتهاء في ${fmtD(S.settings.end)} تحتاج <b>${fmt1(need)} ربع يوميًا</b> (≈ ${fmt1(need * 604 / 240)} ص).</p>
+  <p style="margin:6px 0">بقي <b>${remaining} ربعًا</b> (≈ ${Math.round(remaining * 604 / 240)} ص) للحفظ. للانتهاء قبل ${fmtD(S.prog.end)} تحتاج <b>${fmt1(need)} ربع يوميًا</b> (≈ ${fmt1(need * 604 / 240)} ص).</p>
   <p style="margin:6px 0" class="sub">${proj ? `بوتيرتك في آخر ${span} يومًا (${fmt1(rate)} ربع يوميًا) ستنتهي حوالي ${fmtD(proj, { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'أنجز بعض الجلسات لتظهر لك التوقعات.'}</p>
   <div class="note">كلما تقدّمتَ زاد عدد المراجعات المستحقة. إن كان الحد اليومي للمراجعة منخفضًا تراكمت المراجعات، وإن كان مرتفعًا ضاق وقت الحفظ الجديد. عدّله من الإعدادات.</div>`;
 };
@@ -366,7 +369,7 @@ views.settings = () => {
   const th = (() => { try { return localStorage.getItem('masari.theme') || 'auto'; } catch (e) { return 'auto'; } })();
   return `<div class="hero-title">الإعدادات</div>
   <div class="field"><span>المظهر</span><div class="themeseg" role="group" aria-label="المظهر">${[['auto', 'تلقائي (حسب الهاتف)'], ['dark', '🌙 داكن'], ['light', '☀️ فاتح']].map(([v, l]) => `<button class="btn${th === v ? ' pri' : ''}" data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</div></div>
-  <div class="two"><label class="field"><span>البداية</span><input type="date" id="st-start" value="${s.start}"></label><label class="field"><span>نهاية الهدف</span><input type="date" id="st-end" value="${s.end}"></label></div>
+  <a class="row" href="#/plan" style="text-decoration:none;color:inherit"><span class="main"><span class="t">بداية البرنامج وموعده</span><span class="m">${fmtD(S.prog.start)} – ${fmtD(S.prog.end)} · يُعدَّلان من «الخطة»</span></span><span class="go">‹</span></a>
   <div class="two"><label class="field"><span>أقصى مراجعات يوميًا</span><input type="number" id="st-cap" min="1" max="60" value="${s.reviewCap}"></label><label class="field"><span>عدد التكرار في الجلسة</span><input type="number" id="st-rep" min="1" max="100" value="${s.rep}"></label></div>
   <div class="two"><label class="field"><span>أجزاء الكتب للمراجعة يوميًا</span><input type="number" id="st-bcap" min="0" max="30" value="${s.bookCap}"></label><label class="field"><span>حجم خط المصحف</span><input type="number" id="st-font" min="20" max="56" value="${s.font}"></label></div>
   <div class="two"><label class="field"><span>مهلة كل سؤال في الاختبار (ثوانٍ)</span><input type="number" id="st-qsec" min="5" max="120" value="${s.quizSec || 20}"></label></div>
@@ -1028,18 +1031,9 @@ function pgRevHtml(P, row, loc) {
 function extraHtml(P, row, loc) {
   const c = P.cp; if (c.remaining === 0) return '';
   const rows = P.extraList.map(i => row(i, 'q', 'new', UI[i].label, `${S.units[i].pri ? 'أولوية · ' : ''}إضافي · ${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false)).join('');
-  return `<div class="sub" style="margin:8px 0">المطلوب ${c.perWeek} أسبوعيًا · هذا الأسبوع ${c.extraThisWeek}</div>
+  return `<div class="sub" style="margin:8px 0">هذا الأسبوع: ${c.extraThisWeek} إضافي</div>
   <div class="rows">${rows || '<div class="empty">لا إضافي مقترح اليوم بحسب حاجتك.</div>'}</div>
   <button class="btn block" data-act="pg-free">لديّ وقت فراغ</button>`;
-}
-
-/* ---------- الخطة المفصّلة والاستدراك ---------- */
-function behindBanner() {
-  const P = plan(), c = P.cp, out = [];
-  if (c.missed > 0) out.push(`<div class="note warnb">⚠ فاتك <b>${c.missed}</b> ${c.missed > 10 ? 'ربعًا' : 'أرباع'} من البرنامج الرسمي. أُضيفت إلى حفظ اليوم للاستدراك، وهي تُحسب رسمية حين تحفظها.</div>`);
-  if (!c.feasible && c.needExtra > 0 && c.daysLeft > 0) out.push(`<div class="note warnb">بهذا الإيقاع لا تنتهي قبل رمضان: يلزمك <b>${c.perWeek}</b> إضافيًا في الأسبوع وحدّك ${c.cap}. <a href="#/prog">التفاصيل</a></div>`);
-  if (P.dueAll.length - P.revList.length > 3) out.push(`<div class="note warnb">تراكمت مراجعات مؤجَّلة (${P.dueAll.length - P.revList.length}). <a href="#/plan">ارفع الحد اليومي أو خصّص يوم استدراك</a></div>`);
-  return out.join('');
 }
 
 /* ---------- الصحة والرياضة ---------- */
@@ -1053,15 +1047,6 @@ function nutrition(h) {
   const weeks = (+h.gw > 0 && w > +h.gw && pace > 0) ? Math.ceil((w - +h.gw) / pace) : null;
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carbs, water: (w * 0.035).toFixed(1), weeks, deficit: Math.round(tdee - kcal) };
 }
-const SPORT = [
-  ['السبت', 'قوة (أ): جسم كامل', 'سكوات 3×8–12 · ضغط/بنش 3×8–12 · تجديف 3×10 · بلانك 3×30–45ث'],
-  ['الأحد', 'مشي سريع أو دراجة 40 دقيقة', 'نبض مريح تستطيع معه الكلام (المنطقة 2)'],
-  ['الإثنين', 'قوة (ب): جسم كامل', 'رفعة رومانية 3×8–10 · ضغط كتف 3×8–10 · سحب/تجديف 3×10 · اندفاع 3×10 لكل رجل'],
-  ['الثلاثاء', 'راحة نشطة', 'مشي 8–10 آلاف خطوة + تمدد 10 دقائق'],
-  ['الأربعاء', 'قوة (أ): جسم كامل', 'زِد الوزن أو التكرار قليلًا عن السبت'],
-  ['الخميس', 'مشي سريع أو دراجة 40 دقيقة', 'نفس الأحد'],
-  ['الجمعة', 'قوة (ب) خفيفة أو راحة', 'اسمع جسمك؛ ونم 7–8 ساعات']
-];
 function weightChart(ws0) {
   const ws = (ws0 || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
   if (ws.length < 2) return '<div class="empty">سجّل وزنك مرتين على الأقل لتظهر المنحنى.</div>';
@@ -1082,9 +1067,8 @@ function bmiBlock(h) {
   return `<div class="kpis"><div class="kpi"><b>${bmi.toFixed(1)}</b><span>مؤشر كتلة الجسم</span></div><div class="kpi"><b>${lost > 0 ? '−' + lost.toFixed(1) : '0'} كغ</b><span>منذ أول تسجيل</span></div><div class="kpi"><b>${ideal} كغ</b><span>وزن مؤشر 25</span></div></div>`;
 }
 views.health = () => {
-  const h = S.health, n = nutrition(h), t = todayStr(), dow = (parseD(t).getDay() + 1) % 7;
-  const wk = Array.from({ length: 7 }, (_, k) => addDays(t, k - dow));
-  return `<div class="hero-title">الصحة والرياضة</div><div class="sub">حساب تقديري عام للسعرات والبروتين وبرنامج أسبوعي. ليس بديلًا عن طبيب أو مختص تغذية، خصوصًا إن كانت عندك أمراض.</div>
+  const h = S.health, n = nutrition(h);
+  return `<div class="hero-title">الصحة والرياضة</div><div class="sub">حساب تقديري عام للسعرات والبروتين. ليس بديلًا عن طبيب أو مختص تغذية، خصوصًا إن كانت عندك أمراض.</div>
   <div class="two"><label class="field"><span>الجنس</span><select id="hl-sex"><option value="m" ${h.sex !== 'f' ? 'selected' : ''}>ذكر</option><option value="f" ${h.sex === 'f' ? 'selected' : ''}>أنثى</option></select></label><label class="field"><span>العمر</span><input type="number" id="hl-age" value="${h.age}" min="14" max="90"></label></div>
   <div class="two"><label class="field"><span>الطول (سم)</span><input type="number" id="hl-h" value="${h.h}" min="120" max="230"></label><label class="field"><span>الوزن الحالي (كغ)</span><input type="number" id="hl-w" value="${h.w}" step="0.1"></label></div>
   <div class="two"><label class="field"><span>الوزن المستهدف (كغ)</span><input type="number" id="hl-gw" value="${h.gw}" step="0.1"></label><label class="field"><span>النزول أسبوعيًا (كغ)</span><select id="hl-pace">${[0.25, 0.5, 0.75, 1].map(p => `<option ${+h.pace === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
@@ -1095,9 +1079,8 @@ views.health = () => {
   <h2>الوزن</h2>
   <div class="two"><label class="field"><span>وزن اليوم (كغ)</span><input type="number" id="hl-newW" step="0.1"></label><div style="display:flex;align-items:end;margin:12px 0"><button class="btn pri block" data-act="hl-weight">تسجيل</button></div></div>
   ${weightChart(h.weights)}
-  <a class="row" href="#/gym" style="text-decoration:none;color:inherit"><span class="main"><span class="t">التمارين: جلسة موجَّهة بالأوزان والتدرّج</span><span class="m">روتين أسبوعي، مؤقّت راحة، أرقام قياسية</span></span><span class="go">فتح ‹</span></a>
-  <h2>برنامج الأسبوع</h2>
-  <div class="rows">${SPORT.map(([d, a, det], k) => { const key = wk[k]; const done = !!h.done[key]; return `<label class="row ${done ? 'done' : ''}" style="cursor:pointer"><input type="checkbox" data-hldone="${key}" ${done ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="main"><span class="t lat" style="font-size:16px">${d}: ${a}</span><span class="m">${det}</span></span></label>`; }).join('')}</div>`;
+  <h2>الرياضة</h2>
+  <a class="row" href="#/gym" style="text-decoration:none;color:inherit"><span class="main"><span class="t">التمارين: جلسة موجَّهة بالأوزان والتدرّج</span><span class="m">روتين أسبوعي، مؤقّت راحة، أرقام قياسية</span></span><span class="go">فتح ‹</span></a>`;
 };
 
 /* ---------- وضع التركيز ---------- */
@@ -1272,7 +1255,7 @@ function pgBar(c) {
 }
 function pgSummaryHtml(c) {
   const end = G.freeTimeText(c);
-  return `<div class="note ${c.feasible || c.needExtra === 0 ? '' : 'warnb'}">${end}</div>`;
+  return c.feasible || c.needExtra === 0 ? `<div class="note">${end}</div>` : ''; // بلا إنذار حين يتجاوز البرنامج الموعد
 }
 views.prog = () => {
   const P = S.prog, t = todayStr(), c = G.calc(P, t);
@@ -1280,30 +1263,29 @@ views.prog = () => {
   const days = Array.from({ length: 7 }, (_, i) => G.add(ws, i));
   const uchk = (i, on) => `<label class="pchk"><input type="checkbox" data-pgu="${i}" ${on ? 'checked' : ''}><span>${UI[i].label.length > 26 ? 'الربع ' + (i + 1) : UI[i].label}</span></label>`;
   const rowOf = d => {
-    const k = G.kind(d), past = d < t, r = G.reviewOf(P, d), us = G.unitsOfDay(P, d);
-    const miss = k === 'mem' && past && d >= P.start && us.some(i => !P.done[i]);
+    const k = G.kind(d), r = G.reviewOf(P, d), us = G.unitsOfDay(P, d);
     let body;
     if (d < P.start) body = '<span class="m">قبل بداية البرنامج</span>';
     else if (k === 'mem') body = us.map(i => uchk(i, !!P.done[i])).join('') + (r.t && r.t !== '—' ? `<span class="m" style="flex-basis:100%">المراجعة: ${esc(r.t)}</span>` : '');
     else body = `<label class="pchk"><input type="checkbox" data-pgrv="${d}" ${P.rv[d] ? 'checked' : ''}><span>${esc(r.t)}</span></label>`;
-    return `<div class="row prow${d === t ? ' today' : ''}${miss ? ' miss' : ''}"><span class="main"><span class="t">${DAYN[G.dow(d)]} <span class="m">${fmtD(d)}</span></span><span class="pchks">${body}</span></span>${miss ? '<span class="go">فائت — يمكن استدراكه</span>' : ''}</div>`;
+    return `<div class="row prow${d === t ? ' today' : ''}"><span class="main"><span class="t">${DAYN[G.dow(d)]} <span class="m">${fmtD(d)}</span></span><span class="pchks">${body}</span></span></div>`;
   };
   const wk = G.weeks(P, t, 10), mx = Math.max(10, ...wk.map(w => w.off + w.extra));
   const chart = wk.length ? `<div class="pchart">${wk.slice().reverse().map(w => `<div class="pcol" title="${fmtD(w.ws)}"><span class="pc-e" style="height:${w.extra / mx * 100}%"></span><span class="pc-o" style="height:${w.off / mx * 100}%"></span><em>${w.off + w.extra}</em></div>`).join('')}</div><div class="sub">كل عمود أسبوع: الأخضر رسمي والذهبي إضافي.</div>` : '';
   const miss = G.missedUnits(P, t);
   const extras = P.extra.slice().sort((a, b) => a.d < b.d ? 1 : -1);
-  return `${behindBanner()}<div class="hero-title">الخطة</div>
+  return `<div class="hero-title">الخطة</div>
   <div class="sub">عدّادان مستقلان: الرسمي (الربعان المقرران من الأحد إلى الخميس بحسب جدولك، والجمعة للاستدراك، والسبت للتثبيت أو الاختبار) والإضافي خارج البرنامج. محفوظاتك قبل البرنامج لا تُحسب هنا. حين تنهي جلسة حفظ تُسجَّل هنا تلقائيًا.</div>
   ${pgBar(c)}
-  <div class="kpis"><div class="kpi"><b>${c.total}/240</b><span>الإجمالي</span></div><div class="kpi"><b>${Math.ceil(c.weeksLeft)}</b><span>أسبوعًا حتى ${fmtD(P.end, { day: 'numeric', month: 'long' })}</span></div><div class="kpi"><b>${c.projected ? fmtD(c.projected, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b><span>${!c.projected ? 'لا انتهاء بهذه الوتيرة' : c.late ? 'التقدير بوتيرتك (بعد الموعد!)' : 'تاريخ الانتهاء المتوقع'}</span></div></div>
+  <div class="kpis"><div class="kpi"><b>${c.total}/240</b><span>الإجمالي</span></div><div class="kpi"><b>${Math.ceil(c.weeksLeft)}</b><span>أسبوعًا حتى ${fmtD(P.end, { day: 'numeric', month: 'long' })}</span></div><div class="kpi"><b>${c.projected ? fmtD(c.projected, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b><span>تاريخ الانتهاء المتوقع</span></div></div>
   <button class="btn pri block big" data-act="pg-free">لديّ وقت فراغ</button>
   ${pgSummaryHtml(c)}
   <h2>الأسبوع <span class="count">· ${sm.schedDone}/${sm.planned} من المقرر · ${sm.extra} إضافي</span></h2>
   <div class="btns"><button class="btn sm" data-act="pg-wk" data-d="-1">‹ السابق</button><button class="btn sm" data-act="pg-wk" data-d="0">هذا الأسبوع</button><button class="btn sm" data-act="pg-wk" data-d="1">التالي ›</button></div>
   <div class="rows">${days.map(rowOf).join('')}</div>
-  ${miss.length ? `<h2>فائت للاستدراك <span class="count">· ${miss.length}</span></h2><div class="sub">${miss.slice(0, 12).map(i => UI[i].label).join(' · ')}${miss.length > 12 ? ' …' : ''}. تظهر في حفظ اليوم، وتُحسب رسمية حين تحفظها.</div>` : ''}
+  ${miss.length ? `<details class="more"><summary>متاح للاستدراك · ${miss.length}</summary><div class="sub">${miss.slice(0, 12).map(i => UI[i].label).join(' · ')}${miss.length > 12 ? ' …' : ''}. تُحسب رسمية حين تحفظها.</div></details>` : ''}
   <h2>الأسابيع</h2>${chart}
-  <div class="rows">${wk.map(w => `<div class="row"><span class="main"><span class="t">أسبوع ${fmtD(w.ws)}</span><span class="m">مقرر ${w.planned} · محفوظ منه ${w.schedDone} · رسمي ${w.off} · إضافي ${w.extra} · فائت ${w.missed} · استدراك ${w.rev ? '✓' : '—'} · تثبيت/اختبار ${w.tath ? '✓' : '—'}</span></span></div>`).join('')}</div>
+  <div class="rows">${wk.map(w => `<div class="row"><span class="main"><span class="t">أسبوع ${fmtD(w.ws)}</span><span class="m">مقرر ${w.planned} · محفوظ منه ${w.schedDone} · رسمي ${w.off} · إضافي ${w.extra} · استدراك ${w.rev ? '✓' : '—'} · تثبيت/اختبار ${w.tath ? '✓' : '—'}</span></span></div>`).join('')}</div>
   <h2>سجل الإضافي <span class="count">· ${c.extra}</span></h2>
   <div class="rows">${extras.length ? extras.map(e => `<div class="row"><span class="main"><span class="t">+${e.n} · ${fmtD(e.d)}</span><span class="m">${esc(e.note || '')}</span></span><button class="btn sm" data-act="pg-edit" data-id="${e.id}">تعديل</button><button class="btn sm" data-act="pg-del" data-id="${e.id}">حذف</button></div>`).join('') : '<div class="empty">لا إضافي بعد.</div>'}</div>
   <h2>الإعدادات</h2>
@@ -1314,7 +1296,7 @@ views.prog = () => {
 };
 function pgFreeSheet() {
   const c = G.calc(S.prog, todayStr());
-  openSheet(`<h3>لديّ وقت فراغ</h3>${pgSummaryHtml(c)}<div class="sub">هذا الأسبوع: ${c.extraThisWeek} إضافي${c.perWeek ? ' من ' + c.perWeek + ' مطلوبة' : ''}${c.leftThisWeek ? ' · بقي ' + c.leftThisWeek : ''}.</div>
+  openSheet(`<h3>لديّ وقت فراغ</h3>${pgSummaryHtml(c)}<div class="sub">هذا الأسبوع: ${c.extraThisWeek} إضافي.</div>
   ${(() => { const P = plan(); return P.extraQ.length ? `<div class="sub" style="margin:12px 0 6px">اقتراح (بحسب أولوياتك)</div><div class="rows">${P.extraQ.slice(0, 3).map(i => `<button class="row" data-act="open" data-kind="q" data-id="${i}" data-mode="new"><span class="main"><span class="t ar">${UI[i].label}</span><span class="m">الحزب ${UI[i].hizb} · الربع ${UI[i].rub}${S.units[i].pri ? ' · أولوية' : ''}</span></span><span class="go">ابدأ ‹</span></button>`).join('')}</div>` : ''; })()}
   <div class="sub" style="margin:12px 0 6px">أو سجّل ما حفظتَه الآن (بالعدد)</div>
   <div class="btns">${[1, 2, 3].map(n => `<button class="btn pri" data-act="pg-add" data-n="${n}">+${n}</button>`).join('')}</div>
@@ -1334,6 +1316,9 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
 const tabOf = n => ({ sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+// عنوان غير معروف (رابط قديم أو خطأ في الكتابة): رسالة واضحة بدل فتح «اليوم» بصمت
+const known = (name, a, b) => name === 's' ? (a === 'q' ? !!UI[b] : a === 'b' && S.books.some(x => b && b.startsWith(x.id + ':') && x.portions[+b.split(':')[1]])) : Object.prototype.hasOwnProperty.call(views, name) && name !== 'session';
+const unknownHtml = () => `<div class="hero-title">الصفحة غير موجودة</div><div class="sub">هذا الرابط لا يقابل أي صفحة في مساري. بياناتك لم تتغيّر.</div><div class="btns" style="margin-top:14px"><a class="btn pri" href="#/today">اليوم</a><a class="btn" href="#/more" style="color:inherit;text-decoration:none">كل الصفحات</a></div>`;
 function route() {
   route.y = window.scrollY;
   const h = location.hash.replace(/^#\/?/, '') || 'today';
@@ -1344,14 +1329,15 @@ function route() {
   const [name, a, b, c] = h.split('/');
   closeSheet();
   const top = $('#top'), view = $('#view'), tabs = $('#tabs');
-  const inSess = name === 's';
+  const ok = known(name, a, b), inSess = name === 's' && ok;
   const mainTab = ['today','plan','map','library','more'].includes(name) || h === '';
   top.innerHTML = (!inSess && !mainTab ? `<button class="btn sm" data-act="back" aria-label="رجوع" style="margin-inline-end:10px">→</button>` : '') + `<span class="brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span class="ar">مساري</span></span><span class="date">${fmtD(todayStr(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
   if (!inSess) { if (fol.on) followStop(); stopAudio(); }
   tabs.innerHTML = `<div class="in">${TABS.map(([k, g, l]) => `<a href="#/${k}" ${tabOf(name) === k ? 'aria-current="page"' : ''}><b>${window.ic ? ic(k) : g}</b>${l}</a>`).join('')}</div>`;
   if (inSess) { sessState.key = `${a}:${b}`; if (sessState.lastKey !== sessState.key) { sessState.reps = 0; sessState.level = 0; sessState.rev = {}; sessState.lastKey = sessState.key; } view.innerHTML = views.session(a, b, c); }
+  else if (!ok) view.innerHTML = unknownHtml();
   else if (name === 'book') view.innerHTML = views.book(a);
-  else view.innerHTML = (views[name] || views.today)(a);
+  else view.innerHTML = views[name](a);
   if (route.last === h) window.scrollTo(0, route.y || 0); else window.scrollTo(0, 0);
   route.last = h;
   if (name === 'mushaf') mpAfterRender(); else mpFindStop();
@@ -1425,7 +1411,6 @@ document.addEventListener('click', e => {
     case 'fol-resume': followResume(+d.from); break;
     case 'fol-diag': { const rep = { unit: fol.unit, expected: fol.exp, heard: fol.log || [], base: fol.base, state: fol.st, pos: fol.p, ua: navigator.userAgent, native: !!window.__nativeApp }; const txt = JSON.stringify(rep); download('masari-diagnostic.json', txt, 'application/json'); try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch (e) { } break; }
     case 'fol-skip': followResume(+d.from); break;
-    case 'end-ext': S.settings.end = addDays(S.settings.end, +d.d); save(); route(); toast('مُدّد الموعد'); break;
     case 'rcap-up': S.settings.reviewCap += 4; save(); route(); toast('رُفع حد المراجعة اليومي'); break;
     case 'fa-new': faSheet(); break;
     case 'fa-edit': faSheet(S.faidas.find(x => x.id === d.id)); break;
@@ -1544,23 +1529,22 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.pgu !== undefined) { const i = +e.target.dataset.pgu; if (e.target.checked) { const k = G.credit(S.prog, i, todayStr()); if (!k) { toast('لا يمكن تسجيله'); } else if (S.units[i].s !== 'mem') markLearned(S.units[i], todayStr()); } else G.uncredit(S.prog, i); save(); return route(); }
   if (e.target.dataset && e.target.dataset.pgrv) { if (e.target.checked) S.prog.rv[e.target.dataset.pgrv] = true; else delete S.prog.rv[e.target.dataset.pgrv]; save(); return route(); }
   if (id === 'pg-start' && v) { S.prog.start = v; save(); return route(); }
-  if (id === 'pg-end' && v) { S.prog.end = v; save(); return route(); }
+  if (id === 'pg-end' && v) { S.prog.end = v; S.settings.end = addDays(v, -1); save(); return route(); }
   if (id === 'pg-cap' && +v > 0) { S.prog.cap = +v; save(); return route(); }
   if (id === 'pin-auto') { const c = PIN.get(); c.auto = +v; localStorage.setItem('masari.pin', JSON.stringify(c)); toast('تم الحفظ'); return; }
   if (id === 'lk-mode') { S.lock.mode = v; save(); return fillCode(); }
   if (id === 'fa-img2') { const f = e.target.files[0]; if (f) ocrFile(f); return; }
   if (id === 'fa-img') { const f = e.target.files[0]; if (f) ocrFile(f); return; }
   if (id === 'fa-imp') { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result), arr = Array.isArray(o) ? o : o.faidas; let n = 0; (o.cats || []).forEach(c => { if (!S.fcats.includes(c)) S.fcats.push(c); }); arr.forEach(x => { if (!x.text) return; if (S.faidas.some(y => y.text === x.text && y.book === x.book && y.page === x.page)) return; if (x.cat && !S.fcats.includes(x.cat)) S.fcats.push(x.cat); S.faidas.push({ id: 'f' + Date.now().toString(36) + (n++), cat: x.cat || 'فوائد منوعة', ...x }); }); save(); route(); toast('استُوردت ' + n + ' فائدة'); } catch (x) { toast('ملف غير صالح'); } }; r.readAsText(f); return; }
-  if (e.target.dataset && e.target.dataset.hldone) { S.health.done[e.target.dataset.hldone] = e.target.checked; save(); return route(); }
   if (id && id.startsWith('hl-') && id !== 'hl-newW') { S.health[id.slice(3)] = v; save(); const y = scrollY; $('#view').innerHTML = views.health(); scrollTo(0, y); return; }
-  const map = { 'st-qsec': () => s.quizSec = Math.min(120, Math.max(5, +v || 20)), 'st-maxnew': () => { s.maxNew = Math.max(0, +v || 0); route(); }, 'st-start': () => s.start = v, 'st-end': () => s.end = v, 'st-cap': () => s.reviewCap = Math.max(1, +v || 8), 'st-rep': () => s.rep = Math.max(1, +v || 20), 'st-bcap': () => s.bookCap = Math.max(0, +v || 0), 'st-font': () => s.font = Math.min(56, Math.max(20, +v || 30)), 'st-t0': () => s.times[0] = v, 'st-t1': () => s.times[1] = v };
+  const map = { 'st-qsec': () => s.quizSec = Math.min(120, Math.max(5, +v || 20)), 'st-maxnew': () => { s.maxNew = Math.max(0, +v || 0); route(); }, 'st-cap': () => s.reviewCap = Math.max(1, +v || 8), 'st-rep': () => s.rep = Math.max(1, +v || 20), 'st-bcap': () => s.bookCap = Math.max(0, +v || 0), 'st-font': () => s.font = Math.min(56, Math.max(20, +v || 30)), 'st-t0': () => s.times[0] = v, 'st-t1': () => s.times[1] = v };
   if (map[id]) { map[id](); save(); toast('تم الحفظ'); }
 });
 document.addEventListener('input', e => {
   const t = e.target, id = t.id || '', v = t.value, s = S.settings;
   if (t.type !== 'checkbox' && t.tagName !== 'SELECT') {
     // حفظ فوري أثناء الكتابة: لا نعتمد على حدث «change» الذي لا يصل في WebView إذا خرجتَ من الصفحة دون إخفاء لوحة المفاتيح
-    const m = { 'st-start': () => v && (s.start = v), 'st-end': () => v && (s.end = v), 'st-cap': () => +v > 0 && (s.reviewCap = +v), 'st-rep': () => +v > 0 && (s.rep = +v), 'st-bcap': () => v !== '' && (s.bookCap = Math.max(0, +v)), 'st-font': () => +v >= 20 && +v <= 56 && (s.font = +v), 'st-qsec': () => +v >= 5 && +v <= 120 && (s.quizSec = +v), 'st-t0': () => v && (s.times[0] = v), 'st-t1': () => v && (s.times[1] = v) };
+    const m = { 'st-cap': () => +v > 0 && (s.reviewCap = +v), 'st-rep': () => +v > 0 && (s.rep = +v), 'st-bcap': () => v !== '' && (s.bookCap = Math.max(0, +v)), 'st-font': () => +v >= 20 && +v <= 56 && (s.font = +v), 'st-qsec': () => +v >= 5 && +v <= 120 && (s.quizSec = +v), 'st-t0': () => v && (s.times[0] = v), 'st-t1': () => v && (s.times[1] = v) };
     if (m[id]) { m[id](); save(); return; }
     if (id.startsWith('hl-') && id !== 'hl-newW') { S.health[id.slice(3)] = v; save(); return; }
     if (id === 'gh-repo') { gh.repo = v.trim(); ghSave(); return; }
