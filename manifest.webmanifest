@@ -5,10 +5,17 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0e1a24",
   "theme_color": "#0e1a24",
   "lang": "ar",
   "dir": "rtl",
+  "shortcuts": [
+    {"name": "اليوم", "url": "./index.html#/today"},
+    {"name": "المصحف", "url": "./index.html#/mushaf"},
+    {"name": "المهام", "url": "./index.html#/tasks"},
+    {"name": "شاشة الحائط", "url": "./index.html#/wall"}
+  ],
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},

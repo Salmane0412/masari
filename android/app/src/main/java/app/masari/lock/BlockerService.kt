@@ -140,7 +140,8 @@ class BlockerService : AccessibilityService() {
         val i = Intent(this, LockActivity::class.java)
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         i.putExtra("protect", reason == "protect").putExtra("reason", reason).putExtra("pkg", pkg)
-        startActivity(i)
+        // l'accueil d'abord, l'explication ensuite : lancés ensemble, l'accueil passait devant et cachait l'explication
+        main.postDelayed({ startActivity(i) }, 400)
     }
 
     override fun onInterrupt() {}

@@ -415,3 +415,12 @@ body.following #rec-out:not(:empty){bottom:calc(186px + env(safe-area-inset-bott
 .mp-row select{flex:1;max-width:none}
 #mp-surah{max-width:100%}
 .mp-nav{display:none}
+
+/* ورد اليوم */
+.wird .wline{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.wird .wopen{flex:1;min-width:0;min-height:48px;text-align:start;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.wird .wopen b,.wird .wopen .m{display:block}.wird .wopen b{font-size:20px;line-height:1.6}.wird .wopen .m{font-size:13px;color:var(--mute)}
+.wird>.wline:first-of-type{border-bottom:0}.wird .wline.done b{opacity:.5}
+.wird .btn.block{margin:4px 0 10px}.wbar{display:flex;gap:8px;align-items:center}
+.verse.offw{opacity:.35}
+.wird a.btn{color:inherit;text-decoration:none}.wird .btns{margin-top:12px}

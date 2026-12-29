@@ -15,7 +15,7 @@
   /* ---- صندوق الأفكار ---- */
   window.IDEAS = {
     list() { try { return JSON.parse(localStorage.getItem('masari.ideas')) || []; } catch (e) { return []; } },
-    save(a) { localStorage.setItem('masari.ideas', JSON.stringify(a)); }
+    save(a) { localStorage.setItem('masari.ideas', JSON.stringify(a)); ghSchedule(); }
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const TAGS = ['تطبيق', 'حفظ', 'علم', 'صحة', 'عمل', 'أخرى'];

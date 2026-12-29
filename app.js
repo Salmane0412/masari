@@ -70,58 +70,18 @@ function load() {
   if (!S || !S.units || S.units.length !== NQ) {
     const t = todayStr();
     S = { v: 1, settings: { start: t, end: addMonths(t, 3), reviewCap: 8, rep: 20, font: 30, times: ['06:00', '20:30'], bookCap: 4 }, units: seedUnits(t), books: [], log: {}, fired: {} };
-    save(true);
+    save(true); syncForget(true); // appareil neuf ou stockage perdu : ne pas prendre ce vide pour des suppressions
   }
   ensure();
 }
 function save(skipSync) {
+  syncBeforeSave();
   S.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); }
   if (!skipSync) ghSchedule();
 }
 
-/* ---------- synchronisation GitHub (dépôt privé de l'utilisateur) ---------- */
-const GKEY = 'masari.gh';
-const gh = (() => { try { return Object.assign({ repo: '', token: '', auto: true, last: 0, msg: '' }, JSON.parse(localStorage.getItem(GKEY))); } catch (e) { return { repo: '', token: '', auto: true, last: 0, msg: '' }; } })();
-const ghSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(gh)); } catch (e) { } };
-const ghReady = () => gh.repo.includes('/') && gh.token.length > 10;
-const b64e = str => { let r = ''; new TextEncoder().encode(str).forEach(x => { r += String.fromCharCode(x); }); return btoa(r); };
-const b64d = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), c => c.charCodeAt(0)));
-const ghUrl = () => `https://api.github.com/repos/${gh.repo}/contents/masari.json`;
-const ghHead = () => ({ Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
-function ghStatus(msg) { gh.msg = msg; ghSave(); const el = $('#gh-status'); if (el) el.textContent = msg; }
-async function ghRemote() {
-  const r = await fetch(ghUrl(), { headers: ghHead(), cache: 'no-store' });
-  if (r.status === 404) return { sha: null, data: null };
-  if (r.status === 401 || r.status === 403) throw new Error('الرمز مرفوض أو صلاحياته غير كافية (Contents: قراءة وكتابة).');
-  if (!r.ok) throw new Error('ردّ GitHub بالرمز ' + r.status);
-  const j = await r.json(); return { sha: j.sha, data: JSON.parse(b64d(j.content)) };
-}
-async function ghPush(manual) {
-  if (!ghReady()) return;
-  try {
-    ghStatus('جارٍ الإرسال…');
-    const rem = await ghRemote();
-    if (rem.data && rem.data.updatedAt > (S.updatedAt || 0) + 1000 && !manual) { return ghPull(true); }
-    const body = { message: 'نسخة مساري ' + new Date().toISOString(), content: b64e(JSON.stringify(S)) };
-    if (rem.sha) body.sha = rem.sha;
-    const r = await fetch(ghUrl(), { method: 'PUT', headers: { ...ghHead(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('رُفضت الكتابة (' + r.status + ')');
-    gh.last = Date.now(); ghStatus('تمّت المزامنة ' + new Date().toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
-  } catch (e) { ghStatus('فشل: ' + e.message); }
-}
-async function ghPull(quiet) {
-  if (!ghReady()) return;
-  try {
-    const rem = await ghRemote();
-    if (!rem.data) { if (!quiet) ghStatus('لا توجد نسخة على GitHub بعد.'); return; }
-    if (rem.data.units && rem.data.units.length === NQ && (!quiet || rem.data.updatedAt > (S.updatedAt || 0))) {
-      S = rem.data; ensure(); save(true); gh.last = Date.now(); ghStatus('تم استرجاع البيانات من GitHub.'); route(); toast('تمت المزامنة من GitHub');
-    } else if (!quiet) ghStatus('محدَّث بالفعل.');
-  } catch (e) { ghStatus('فشل: ' + e.message); }
-}
-let ghTimer; function ghSchedule() { if (!ghReady() || !gh.auto) return; clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(false), 5000); }
-
+/* synchronisation : voir sync.js (réseau) et merge.js (fusion) */
 
 /* ---------- révision espacée ---------- */
 const LADDER = [1, 3, 7, 14, 30, 60, 120];
@@ -285,14 +245,9 @@ function getItem(kind, id) {
 const views = {};
 views.today = () => {
   const P = plan(), L = P.L, t = P.t, pr = S.prog, c = P.cp;
-  const dayN = Math.max(1, diffDays(S.settings.start, t) + 1), total = diffDays(S.settings.start, S.settings.end) + 1;
   const row = (id, kind, mode, title, meta, done, lat) => `<button class="row${done ? ' done' : ''}" data-act="open" data-kind="${kind}" data-id="${id}" data-mode="${mode}"><span class="main"><span class="t${lat ? ' lat' : ' ar'}">${title}</span><span class="m">${meta}</span></span><span class="go">${done ? 'تمّ ✓' : 'ابدأ'}</span></button>`;
   const loc = u => `الحزب ${UI[u].hizb} · الربع ${UI[u].rub}`;
-  const newRows = L.new.map(i => row(i, 'q', 'new', UI[i].label, loc(i), true)).join('') +
-    P.newList.map(i => row(i, 'q', 'new', UI[i].label, `${P.pgCatch.includes(i) ? 'استدراك · ' : 'البرنامج · '}${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false)).join('');
   const srsRows = P.revList.map(i => { const late = diffDays(S.units[i].due, t); return row(i, 'q', 'rev', UI[i].label, `${S.units[i].weak ? 'ضعيف · ' : ''}${late > 0 ? 'متأخر ' + late + ' يوم' : 'موعده اليوم'} · ${loc(i)}`, false); });
-  const revRows = pgRevHtml(P, row, loc) + L.rev.map(i => row(i, 'q', 'rev', UI[i].label, 'تمّت المراجعة', true)).join('') +
-    (srsRows.length > 3 ? `<details class="more"><summary>مراجعات أخرى مستحقة · ${P.dueAll.length}${P.dueAll.length > P.revList.length ? ' (المؤجَّل ' + (P.dueAll.length - P.revList.length) + ')' : ''}</summary><div class="rows">${srsRows.join('')}</div></details>` : srsRows.join(''));
   const bRows = P.bnew.map(([b, j]) => { const bk = S.books.find(x => x.id === b); return row(b + ':' + j, 'b', 'new', esc(bk.title) + ' — الجزء ' + (j + 1), bk.kind === 'matn' ? 'للحفظ' : 'للقراءة', false, true); }).join('') +
     P.brev.map(([b, j]) => { const bk = S.books.find(x => x.id === b); return row(b + ':' + j, 'b', 'rev', esc(bk.title) + ' — الجزء ' + (j + 1), 'للمراجعة', false, true); }).join('') +
     L.bnew.concat(L.brev).map(x => { const [b, j] = x.split(':'); const bk = S.books.find(y => y.id === b); return bk ? row(x, 'b', 'rev', esc(bk.title) + ' — الجزء ' + (+j + 1), 'تمّ', true, true) : ''; }).join('');
@@ -309,26 +264,36 @@ views.today = () => {
   const tAll = tHif + tRev + (rt ? 1 : 0) + 1 + (rec ? 1 : 0), dAll = dHif + dRev + (rt && gDone ? 1 : 0) + (wDone ? 1 : 0) + (recDone ? 1 : 0);
   const kd = G.kind(t), kline = t < pr.start ? `يبدأ البرنامج الرسمي الأحد ${fmtD(pr.start, { day: 'numeric', month: 'long' })}` : kd === 'mem' ? 'يوم حفظ' : kd === 'rev' ? 'يوم استدراك وتثبيت' : 'يوم تثبيت أو اختبار';
   const weak = weakAyas();
+  // «اليوم» البسيط: ورد اليوم أولًا (من آية إلى آية)، والباقي مطويّ. الحساب وشرط القفل (dayState) لا يتغيّران.
+  const hk = f => { try { return f(); } catch (e) { return ''; } };
+  const lateU = P.newList.filter(i => P.pgCatch.includes(i)), todayU = P.newList.filter(i => !P.pgCatch.includes(i));
+  const newRow = (i, tag) => row(i, 'q', 'new', UI[i].label, `${tag}${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false);
+  const doneNew = L.new.map(i => row(i, 'q', 'new', UI[i].label, loc(i), true)).join('');
+  const revAll = (P.rv.test ? [] : P.pgRev.map(i => row(i, 'q', 'rev', UI[i].label, 'مراجعة البرنامج · ' + loc(i), false))).concat(srsRows);
+  const testBtn = P.rv.test ? pgRevHtml(P, row, loc) : '';
+  const revDone = L.rev.map(i => row(i, 'q', 'rev', UI[i].label, 'تمّت المراجعة', true)).join('');
+  const pin = (window.PIN && !PIN.get() && !localStorage.getItem('masari.pinskip')) ? `<div class="card" style="border-color:var(--accent)"><b>🔐 فعّل رمز الدخول</b><p class="muted">بياناتك شخصية (مالية، عبادات، ملاحظات). اجعل لها قفلًا برمز سري.</p><div class="btns"><a class="btn pri" href="#/pin">تفعيل الآن</a><button class="btn" data-act="pin-skip">لاحقًا</button></div></div>` : '';
   return `
-  <div class="hero-title">اليوم ${Math.min(dayN, total)} من ${total}</div>
-  <div class="sub">${kline} · بقي ${P.daysLeft} يومًا حتى ${fmtD(S.settings.end, { day: 'numeric', month: 'long' })}</div>
-  ${(window.PIN && !PIN.get() && !localStorage.getItem('masari.pinskip')) ? `<div class="card" style="border-color:var(--accent)"><b>🔐 فعّل رمز الدخول</b><p class="muted">بياناتك شخصية (مالية، عبادات، ملاحظات). اجعل لها قفلًا برمز سري.</p><div class="btns"><a class="btn pri" href="#/pin">تفعيل الآن</a><button class="btn" data-act="pin-skip">لاحقًا</button></div></div>` : ''}${(window.TODAY_TOP || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('')}
+  <div class="hero-title">وردك اليوم</div>
+  <div class="sub">${kline}</div>
+  ${window.wirdHtml ? wirdHtml() : ''}
+  <h2>الصلاة</h2>
+  ${(window.TODAY_TOP || []).map(hk).join('')}
+  ${(window.TODAY_HOOKS || []).map(hk).join('')}
+  <details class="more" style="margin-top:18px"><summary>المزيد: التقدّم، العادات، الكتب، التنبيهات</summary>
   <div class="card sum">
     ${ringHtml(tAll ? dAll / tAll : 1, `${dAll}/${tAll}`, 'مهام اليوم', 120)}
     <div class="sumr"><a href="#/plan" class="sumlink"><b>${c.total}</b>/240 <span class="m">محفوظ في البرنامج</span></a>
       <div class="pbar sm"><i class="po" style="width:${c.official / 2.4}%"></i><i class="pe" style="width:${c.extra / 2.4}%"></i></div>
       <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : c.needExtra ? `الإضافي المطلوب ${c.perWeek} أسبوعيًا` : 'البرنامج الرسمي يكفي'}</span></div>
   </div>
-  ${behindBanner()}
-  <h2>الحفظ <span class="count">· ${P.quota} ${P.quota > 10 ? 'ربعًا' : 'أرباع'} (≈ ${fmt1(P.quota * 604 / 240)} ص)</span></h2>
-  <div class="rows">${newRows || `<div class="empty">${dayKindMsg(P)}</div>`}</div>
-  <h2>المراجعة</h2>
-  <div class="rows">${revRows || '<div class="empty">لا مراجعة مستحقة.</div>'}</div>
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
-  ${(window.TODAY_HOOKS || []).map(f => { try { return f(); } catch (e) { return ''; } }).join('')}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
   ${bRows ? `<h2>الكتب والمتون</h2><div class="rows">${bRows}</div>` : ''}
-  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}`;
+  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
+  <details class="more"><summary>الحفظ بالأرباع · ${P.newList.length}</summary><div class="sub">على هذه القائمة والمراجعات أدناه يُحتسب فتح الهاتف.</div><div class="rows">${doneNew + todayU.map(i => newRow(i, '')).join('') + lateU.map(i => newRow(i, 'استدراك · ')).join('') || `<div class="empty">${dayKindMsg(P)}</div>`}</div></details>
+  <details class="more"><summary>المراجعات المستحقة · ${revAll.length}</summary>${testBtn}<div class="rows">${revDone + revAll.join('') || (testBtn ? '' : '<div class="empty">لا مراجعة مستحقة.</div>')}</div></details>
+  ${pin}</details>`;
 };
 
 views.map = () => {
@@ -419,12 +384,12 @@ views.settings = () => {
   <div class="btns"><button class="btn" data-act="notif">تفعيل الإشعارات</button><button class="btn" data-act="ics">تذكيرات يومية (.ics)</button></div>
   <p class="sub">إشعارات المتصفح لا تصل إلا إذا كان مساري مفتوحًا أو مثبّتًا ونشطًا. للتذكير الموثوق استورد ملف .ics في تقويم هاتفك: ينشئ حدثًا يوميًا بتنبيه حتى تاريخ النهاية.</p>
   <h2>المزامنة مع GitHub</h2>
-  <p class="sub">نسخ احتياطي تلقائي لبياناتك في مستودع GitHub خاص بك لتجدها على كل أجهزتك. يبقى الرمز على هذا الجهاز ولا يدخل في التصدير.</p>
+  <p class="sub">تجد بياناتك على كل أجهزتك عبر مستودع GitHub خاص بك. تعديلات الأجهزة تُدمج ولا يحلّ بعضها محلّ بعض. يبقى الرمز على هذا الجهاز ولا يدخل في التصدير.</p>
   <label class="field"><span>المستودع الخاص (المالك/الاسم)</span><input type="text" id="gh-repo" dir="ltr" value="${esc(gh.repo)}" placeholder="Salmane0412/masari-data" autocapitalize="off" autocomplete="off"></label>
   <label class="field"><span>رمز الوصول (fine-grained، صلاحية Contents: قراءة وكتابة)</span><input type="password" id="gh-token" dir="ltr" value="${esc(gh.token)}" autocomplete="off"></label>
   <label class="field"><span>رمز الربط (انسخه من جهاز مضبوط والصقه هنا: يملأ الحقلين دفعة واحدة)</span><input type="text" id="gh-code" dir="ltr" placeholder="masari-link:…" autocomplete="off"></label>
   <div class="btns"><button class="btn" data-act="gh-copycode">نسخ رمز الربط</button><button class="btn" data-act="gh-qr">📷 رمز QR لربط جهاز آخر</button><button class="btn" data-act="gh-usecode">استعمال الرمز الملصوق</button></div>
-  <div class="btns"><button class="btn pri" data-act="gh-conn">حفظ واختبار</button><button class="btn" data-act="gh-push">إرسال الآن</button><button class="btn" data-act="gh-pull">استرجاع</button></div>
+  <div class="btns"><button class="btn pri" data-act="gh-conn">حفظ واختبار</button><button class="btn" data-act="gh-push">مزامنة الآن</button><a class="btn" href="#/sync" style="text-decoration:none;color:inherit">الأجهزة والنسخ السابقة</a></div>
   <div id="gh-qr" style="display:flex;justify-content:center;margin:10px 0"></div>
   <p class="sub" id="gh-status" role="status">${esc(gh.msg || (ghReady() ? 'جاهز.' : 'غير مضبوط.'))}</p>
   <h2>البيانات</h2>
@@ -474,7 +439,7 @@ views.mushaf = a => {
   const wc = { n: 0 };
   const done = (() => { let all = true; for (let g = g0; g <= g1; g++) if (!S.mread[g]) { all = false; break; } return all; })();
   return `<div class="mp-row mp-top"><button class="btn mp-ar" data-act="mp-go" data-p="${p - 1}" ${p <= 1 ? 'disabled' : ''} aria-label="الصفحة السابقة">▶</button><div class="mp-mid"><input id="mp-page" class="mp-in" type="number" min="1" max="604" value="${p}" aria-label="رقم الصفحة"><span class="sub">/ ٦٠٤ · الحزب ${toAr(hz)} · ${CH[c0].ar}${done ? ' · ✓' : ''}</span></div><button class="btn mp-ar" data-act="mp-go" data-p="${p1 + 1}" ${p1 >= 604 ? 'disabled' : ''} aria-label="الصفحة التالية">◀</button></div>
-  <div id="fol-status" class="sub" role="status"></div><div id="rec-out"></div>
+  ${window.wirdBar ? wirdBar(g0, g1) : ''}<div id="fol-status" class="sub" role="status"></div><div id="rec-out"></div>
   <article class="mushaf ar" id="mp-page-box" dir="rtl" style="font-size:${S.settings.font}px">${qHtml(g0, g1, wc)}</article>
   ${vert && p1 < 604 ? `<button class="btn block" data-act="mp-go" data-p="${p1 + 1}">متابعة: الصفحات التالية ↓</button>` : ''}
   <div id="fol-ctl" class="mp-row"><button class="btn" id="aud-btn" data-act="listen">▶ استماع</button><button class="btn pri" id="fol-btn" data-act="follow">🎙 تلاوة بمتابعة</button><button class="btn" data-act="mp-markpage">${done ? '↺ ألغِ' : '✓ مقروءة'}</button></div>
@@ -489,6 +454,7 @@ views.mushaf = a => {
 };
 function mpGo(p, hl) { p = Math.min(604, Math.max(1, +p || 1)); MP.hl = hl === undefined ? -1 : hl; go('#/mushaf/' + p); }
 function mpAfterRender() {
+  if (window.wirdMark) wirdMark();
   if (MP.hl >= 0) { const el = document.querySelector(`.verse[data-v="${MP.hl}"]`); if (el) { el.classList.add('hl'); setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } MP.hl = -1; }
   if (MP.startG >= 0) { const g = MP.startG; MP.startG = -1; setTimeout(() => { followStart(); if (fol.on) { fol.from = Math.max(0, fol.owner.indexOf(g)); fol.keep = []; folStatus('🎙 اقرأ من ' + refOf(g)); } }, 400); }
 }
@@ -570,6 +536,7 @@ function applyTheme() {
 applyTheme();
 function followEval(exp, heard, from, owner, edges) {
   const st = new Array(exp.length); let p = from || 0, miss = 0, started = false, reps = 0; const sims = [];
+  const h0 = [], h1 = []; // موضع أول وآخر كلمة مسموعة طابقت كل كلمة متوقعة
   const run = (k, i) => { let r = 0; while (r < 5 && k + r < exp.length && i + r < heard.length && wcost(exp[k + r], heard[i + r]) <= 0.4) r++; return r; };
   for (let hi = 0; hi < heard.length; hi++) {
     if (p >= exp.length) break;
@@ -604,7 +571,7 @@ function followEval(exp, heard, from, owner, edges) {
     }
     if (f >= 0) {
       started = true; // كلمة فاتت التعرّف: لا تُحسب خطأً (التعرّف يُسقط كلمات كثيرة)؛ الخطأ الحقيقي = كلمات مسموعة لا تطابق شيئًا
-      st[p + f] = 'ok'; p += f + 1; if (join) { st[p] = 'ok'; p++; } if (two) hi++; miss = 0;
+      st[p + f] = 'ok'; h0[p + f] = hi; h1[p + f] = hi + two; p += f + 1; if (join) { st[p] = 'ok'; h0[p] = h1[p] = hi; p++; } if (two) hi++; miss = 0;
     } else if (started && (() => { // قفزة: ما سمعناه يطابق موضعًا أبعد (آية سقطت من التعرّف): ننتقل إليه دون عدّ ما قبله خطأً
       let jk = -1, jr = 0; for (let k = p + 3; k < exp.length; k++) { const r = run(k, hi); if (r >= 3 && r > jr) { jr = r; jk = k; if (r >= 4) break; } }
       if (jk < 0) return false; p = jk; miss = 0; hi--; return true; })()) {
@@ -633,8 +600,14 @@ function followEval(exp, heard, from, owner, edges) {
     } // قبل أول كلمة مطابقة (بسملة، استعاذة…) لا خطأ
   }
   // كلمة ساقطة: لم تُسمع وكلمتان قبلها وكلمتان بعدها صحيحة في الآية نفسها، وليست أول الآية → خطأ (سقط)
+  // أما إن وقعت بين جملتين مسموعتين فالتعرّف كثيرًا ما يُسقطها هناك: «للتحقق» لا «خطأ»
+  const junction = (a, b) => { if (edges) for (let i = a; i < b; i++) if (edges.has(i) && edges.has(i + 1)) return true; return false; };
   if (owner) for (let k = Math.max(from || 0, 2); k + 2 < exp.length; k++)
-    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') st[k] = 'bad';
+    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') {
+      // «لا إله إلا»: إن كان المسموع أقرب إلى هذه الكلمة منه إلى التي قبلها، فالساقطة هي التي قبلها، والفجوة قبل المسموع
+      const a = h1[k - 1], shift = wcost(exp[k], heard[a]) < wcost(exp[k - 1], heard[a]) ? 1 : 0;
+      st[k] = junction(a - shift, h0[k + 1]) ? 'chk' : 'bad';
+    }
   return { st, p, reps, sims };
 }
 /* المؤكَّد (نتائج نهائية) يحدّد الأخطاء؛ المؤقّت يُظهر التقدّم فقط ولا يُخطّئ أحدًا */
@@ -1360,7 +1333,7 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
-const tabOf = n => ({ tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+const tabOf = n => ({ sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
 function route() {
   route.y = window.scrollY;
   const h = location.hash.replace(/^#\/?/, '') || 'today';
@@ -1548,15 +1521,15 @@ document.addEventListener('click', e => {
     case 'pin-off': case 'pin-change': { const cur = prompt('اكتب الرمز الحالي'); if (!cur) return; PIN.check(cur).then(ok => { if (!ok) return toast('رمز خاطئ'); PIN.clear(); route(); toast(act === 'pin-off' ? 'أُلغي الرمز' : 'اكتب الرمز الجديد'); }); break; }
     case 'gh-push': ghPush(true); break;
     case 'gh-pull': ghPull(false); break;
-    case 'export': download(`masari-backup-${t}.json`, JSON.stringify(S), 'application/json'); break;
-    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟')) { localStorage.removeItem(KEY); load(); go('#/today'); } break;
+    case 'export': download(`masari-backup-${t}.json`, JSON.stringify(syncFull()), 'application/json'); break;
+    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟' + (ghReady() ? ' الجهاز مربوط: ستعود بياناتك من GitHub عند المزامنة.' : ''))) { SDB.snap('قبل المسح', syncFull()); localStorage.removeItem(KEY); load(); go('#/today'); } break;
   }
 });
 document.addEventListener('change', e => {
   const id = e.target.id, v = e.target.value, s = S.settings;
   if (id === 'imp') {
     const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = () => { try { const o = JSON.parse(r.result); if (!o.units || o.units.length !== NQ) throw 0; S = o; ensure(); save(); go('#/today'); toast('تم استيراد النسخة'); } catch (x) { toast('ملف غير صالح.'); } };
+    r.onload = () => { try { const o = JSON.parse(r.result); if (!o.units || o.units.length !== NQ) throw 0; SDB.snap('قبل الاستيراد', syncFull()); syncForget(); syncAdopt(o); save(); go('#/today'); toast('تم استيراد النسخة'); } catch (x) { toast('ملف غير صالح.'); } };
     r.readAsText(f); return;
   }
   if (e.target.dataset && e.target.dataset.tj !== undefined) { s.tjCol[e.target.dataset.tj] = v; save(); applyTj(); return; }
