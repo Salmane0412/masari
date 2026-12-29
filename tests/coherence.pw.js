@@ -11,11 +11,9 @@ const base = process.argv[2] || 'http://localhost:8765/';
   const txt = s => p.locator(s).first().innerText();
   await p.addInitScript(() => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('masari.ideas', JSON.stringify([{ id: 'old1', t: 'فكرة قديمة', c: 'علم', d: '2026-11-01' }])); } });
   await p.goto(base); await p.waitForFunction(() => document.querySelector('#view').children.length > 0);
-  await T('idées : les anciennes sont reprises et entrent dans la sauvegarde', async () => {
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('masari.v1')).ideas[0].t), 'فكرة قديمة');
-    assert.equal(await p.evaluate(() => localStorage.getItem('masari.ideas')), null);
+  await T('idées : ajout gardé après rechargement', async () => {
     await go('#/ideas'); await p.fill('#idea-t', 'فكرة جديدة'); await p.click('[data-act=idea-add]'); await p.reload(); await p.waitForTimeout(300);
-    assert.equal(await p.evaluate(() => S.ideas.length), 2);
+    assert.equal(await p.evaluate(() => IDEAS.list().length), 2);
   });
   await T('tâches : ajout rapide, tri par priorité dans les projets, fin', async () => {
     await go('#/tasks'); for (const t of ['عادية #العمل', 'عاجلة #العمل !1', 'مهمة #العمل !2']) { await p.fill('#tk-quick', t); await p.press('#tk-quick', 'Enter'); await p.waitForTimeout(60); }
@@ -51,7 +49,7 @@ const base = process.argv[2] || 'http://localhost:8765/';
   await T('minuteur d’aide : jamais à zéro quand on ouvre la page directement', async () => { await go('#/urge'); assert.match(await txt('#urge-time'), /^1[45]:/); });
   await T('sauvegarde puis import : même contenu', async () => {
     const s = await p.evaluate(() => JSON.stringify(S)); await go('#/settings'); await p.setInputFiles('#imp', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(s) }); await p.waitForTimeout(300);
-    assert.deepEqual(await p.evaluate(() => [S.ideas.length, S.tasks.items.length, S.fin.tx.length]), [2, 3, 1]);
+    assert.deepEqual(await p.evaluate(() => [IDEAS.list().length, S.tasks.items.length, S.fin.tx.length]), [2, 3, 1]);
   });
   await T('hors ligne : démarrage et pages déjà vues', async () => {
     await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500); await p.reload(); await p.waitForTimeout(400); await go('#/study'); await p.waitForTimeout(300);

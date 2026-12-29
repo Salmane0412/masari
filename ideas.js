@@ -14,20 +14,8 @@
 
   /* ---- صندوق الأفكار ---- */
   window.IDEAS = {
-    // الأفكار جزء من بيانات مساري (S) لتدخل في النسخة الاحتياطية والمزامنة؛ القديمة تُنقل مرة واحدة
-    list() {
-      S.ideas = S.ideas || [];
-      try {
-        const old = JSON.parse(localStorage.getItem('masari.ideas'));
-        if (Array.isArray(old)) {
-          const have = new Set(S.ideas.map(i => i.id)); S.ideas = S.ideas.concat(old.filter(i => i && !have.has(i.id)));
-          save(); const k = JSON.parse(localStorage.getItem(KEY)); // لا يُحذف القديم إلا بعد التأكد من حفظ الجديد
-          if (k && k.ideas && k.ideas.length === S.ideas.length) localStorage.removeItem('masari.ideas');
-        }
-      } catch (e) { }
-      return S.ideas.slice();
-    },
-    save(a) { S.ideas = a; save(); }
+    list() { try { return JSON.parse(localStorage.getItem('masari.ideas')) || []; } catch (e) { return []; } },
+    save(a) { localStorage.setItem('masari.ideas', JSON.stringify(a)); }
   };
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const TAGS = ['تطبيق', 'حفظ', 'علم', 'صحة', 'عمل', 'أخرى'];
@@ -41,7 +29,6 @@
     <h2>🩺 سجلّ التشخيص</h2><p class="sub">يسجّل أخطاء التطبيق والتنقّل والضغطات (دون ما تكتبه). صدّره وأرسله لي حين يحدث خلل.</p>
     <div class="btns"><button class="btn" data-act="diag-export">تصدير السجلّ</button><button class="btn" data-act="diag-clear">مسح</button></div>`;
   };
-  IDEAS.list(); // نقل الأفكار القديمة عند التشغيل
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (!/^(idea-|diag-)/.test(a)) return; e.stopImmediatePropagation(); e.preventDefault();
