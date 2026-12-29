@@ -66,8 +66,8 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 | 6 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
 | 7 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
 | 8 | Q1 — dates et heures impossibles dans la saisie des tâches | intégré | relu à `51900e2` |
-| 9 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
-| 10 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
+| 9 | Q2 — une seule flèche de retour dans les finances | accepté | relu à `1040ce5` |
+| 10 | Q3 — essai avec deux ans de données | accepté | relu à `a32d200` |
 | 11 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
 | 12 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
 | 13 | P5 — page de C5 | à prendre | `LOTS-2.md` |
@@ -108,6 +108,7 @@ Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il 
 Rien pour le moment.
 
 ## Réponses aux questions
+- **Q3** : rejoué sur `c932c8a`. Seule `#/tasks` dépasse 300 ms, avec environ 1 000 tâches ouvertes ; avec 60, elle prend 37 ms. Pas de correction à faire.
 - **V5** : rien à reprendre. Le cas « ancienne version reçue en retard » se produit dans un vrai navigateur, avec deux fenêtres dont une occupée 1,5 s : c'est le plus important. Claude corrige `sync.js`.
 - **V1 et V3** : très utiles, rien à reprendre. Les corrections dans `app.js` et `sync.js` sont faites par Claude.
 - **C2** : oui. Claude écrira `lastOk` avec la date locale dans `noteOk(g)`, et remettra `lastOk` à `null` dans `noteError(g)` : un verset réussi puis raté le même jour revient ainsi dans la séance. `weak.js` ne change pas. P2 peut commencer.
