@@ -9,14 +9,21 @@ const FILES = {
   C10: ['scripts/veille.py', 'veille/feeds.json', 'tests/test_veille.py'],
   C11: mod('courses'), C12: ['scripts/dnslists.py', 'tests/test_dnslists.py'],
   C13: ['library/btl1-siem.json', 'library/btl1-forensique.json', 'library/btl1-incident.json', 'library/courses.json', 'tests/library.test.js'],
-  V1: [],
+  C14: mod('bilan'), C15: mod('reader'), C16: [...mod('skills'), 'library/skills.json'], C17: [...mod('meals'), 'library/meals.json'], C18: mod('mirath'),
+  C19: ['library/francais-1.json', 'library/courses.json', 'tests/library.test.js'],
+  V1: [], V2: [], V3: [], V4: [],
 };
+// Page d'un lot : la branche part de celle du lot C, ses fichiers sont donc admis aussi.
+const PAGE = { P2: 'weak', P4: 'export', P5: 'daily', P6: 'ics', P8: 'finstats', P9: 'nutri', P11: 'courses' };
+const FROM = { C17: 'C9', C19: 'C13' };
+for (const [p, n] of Object.entries(PAGE)) { FILES[p] = [`${n}ui.js`, `tests/${n}ui.test.js`]; FROM[p] = 'C' + p.slice(1); }
 if (!FILES[lot]) { console.error('Lot inconnu. Exemple : node verifier.js C2'); process.exit(2); }
 const git = (...a) => run('git', a, { encoding: 'utf8' }).trim();
 process.chdir(git('rev-parse', '--show-toplevel'));
 let bad = 0; const ko = m => { bad++; console.log('KO  ' + m); }, ok = m => console.log('OK  ' + m);
 
-const report = `docs/rapports/2026-12-codex-${lot}.md`, allowed = new Set([...FILES[lot], report]);
+const report = `docs/rapports/2026-12-codex-${lot}.md`, from = FROM[lot],
+  allowed = new Set([...FILES[lot], report, ...(from ? [...FILES[from], `docs/rapports/2026-12-codex-${from}.md`] : [])]);
 const changed = git('-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', `${base}...HEAD`).split('\n').filter(Boolean);
 if (git('status', '--porcelain')) ko('des changements ne sont pas dans un commit : ils ne sont pas contrôlés');
 const out = changed.filter(f => !allowed.has(f));

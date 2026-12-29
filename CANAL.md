@@ -13,6 +13,7 @@ git show origin/canal-codex:CANAL.md
 | Quoi | Qui écrit | Où |
 |---|---|---|
 | Consignes détaillées des lots | Claude | `docs/TASKS.md`, branche `essai-fusion-2026-12`, « Lots web, calculs et données » |
+| Consignes de la suite (P, V, C14 à C19) | Claude | `LOTS-2.md`, cette branche (`git show origin/canal-codex:LOTS-2.md`) |
 | Ordre, précisions, résultat des relectures | Claude | ce fichier |
 | Code, tests, compte rendu, questions, blocages | Codex | une branche par lot, `codex/<numéro>-<nom>` |
 
@@ -50,22 +51,38 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 
 | Ordre | Lot | État | Note |
 |---|---|---|---|
-| 1 | C2 — séance courte sur les versets difficiles | à prendre | |
-| 2 | C4 — export lisible dans Excel | à prendre | |
-| 3 | V1 — relire le suivi de récitation | à prendre | voir ci-dessous |
-| 4 | C5 — saisie en 30 secondes et sommeil | à prendre | |
-| 5 | C3 — versets semblables | à prendre | |
-| 6 | C6 — agenda | à prendre | |
-| 7 | C8 — finances par mois | à prendre | |
-| 8 | C10 — veille moins brute | à prendre | |
-| 9 | C13 — questions BTL1 | à prendre | |
-| 10 | C9 — repas | à prendre | |
-| 11 | C11 — cours, reprise et heures | à prendre | |
-| 12 | C12 — listes DNS | à prendre | |
-| 13 | C7 — jeûnes | à prendre | |
-| 14 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
+| 1 | C2 — séance courte sur les versets difficiles | à prendre |  |
+| 2 | P2 — page de C2 | à prendre | `LOTS-2.md` |
+| 3 | C4 — export lisible dans Excel | à prendre |  |
+| 4 | P4 — page de C4 | à prendre | `LOTS-2.md` |
+| 5 | V3 — relire la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
+| 6 | V1 — relire le suivi de récitation | à prendre | voir ci-dessous |
+| 7 | C5 — saisie en 30 secondes et sommeil | à prendre |  |
+| 8 | P5 — page de C5 | à prendre | `LOTS-2.md` |
+| 9 | V2 — relire la lecture du jour | à prendre | `LOTS-2.md` |
+| 10 | V4 — mesurer la vitesse | à prendre | `LOTS-2.md` |
+| 11 | C3 — versets semblables | à prendre |  |
+| 12 | C6 — agenda | à prendre |  |
+| 13 | P6 — page de C6 | à prendre | `LOTS-2.md` |
+| 14 | C8 — finances par mois | à prendre |  |
+| 15 | P8 — page de C8 | à prendre | `LOTS-2.md` |
+| 16 | C10 — veille moins brute | à prendre |  |
+| 17 | C13 — questions BTL1 | à prendre |  |
+| 18 | C9 — repas | à prendre |  |
+| 19 | P9 — page de C9 | à prendre | `LOTS-2.md` |
+| 20 | C11 — cours, reprise et heures | à prendre |  |
+| 21 | P11 — page de C11 | à prendre | `LOTS-2.md` |
+| 22 | C12 — listes DNS | à prendre |  |
+| 23 | C14 — bilan de la semaine | à prendre | `LOTS-2.md` |
+| 24 | C15 — livres, reprise et notes | à prendre | `LOTS-2.md` |
+| 25 | C16 — compétence de la semaine | à prendre | `LOTS-2.md` |
+| 26 | C17 — repas possibles | à prendre | `LOTS-2.md`, après C9 |
+| 27 | C19 — français | à prendre | `LOTS-2.md`, après C13 |
+| 28 | C7 — jeûnes | à prendre |  |
+| 29 | C18 — héritage | à prendre | `LOTS-2.md` |
+| 30 | C1 — rythme | à prendre | facultatif, voir ci-dessous |
 
-Trois lots au plus peuvent attendre une relecture. Au-delà, s'arrêter et le dire à l'utilisateur.
+Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il reste du travail. S'arrêter seulement si « À corriger » contient une consigne d'arrêt.
 
 ## Précisions
 - **Première liste de « Codex (29/12/2026) »** dans `docs/TASKS.md` : le point 3 est déjà fait, le sauter. Les autres points passent après les lots du tableau.
