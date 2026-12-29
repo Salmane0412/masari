@@ -869,12 +869,18 @@ function poolFor(scope, h) {
   else S.units.forEach((u, i) => { if (u.s === 'mem') addUnit(i); });
   return [...out];
 }
+// يأخذ من المرشحين (بالترتيب) n نصوص مختلفة عن الجواب وعن بعضها كما تظهر على الشاشة
+function uniqOpts(right, cands, show, n) {
+  const key = t => normAr(t).replace(/…/g, '').trim(), seen = new Set([key(show(right))]), out = [];
+  for (const k of cands) { if (out.length >= n) break; const t = key(show(k)); if (t && !seen.has(t)) { seen.add(t); out.push(k); } }
+  return out;
+}
 function qNext(g) {
   const [c, v] = Q.ayas[g]; if (v >= CH[c].n) return null;
   const W = wordsOf(g); if (W.length < 3) return null;
   const nxt = g + 1, same = chapterAyas(c).filter(k => k !== g && k !== nxt);
   const fw = normAr(wordsOf(nxt)[0]), sim = same.filter(k => normAr(wordsOf(k)[0]) === fw);
-  let dis = sample(sim, 2); dis = dis.concat(sample(same.filter(k => !dis.includes(k)), 3 - dis.length));
+  const s2 = sample(sim, 2), dis = uniqOpts(nxt, [...s2, ...shuffle(same.filter(k => !s2.includes(k)))], k => clip(wordsOf(k), 9), 3);
   if (dis.length < 3) return null;
   const opts = shuffle([{ t: clip(wordsOf(nxt), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
   return { type: 'next', g, prompt: clip(W, 14, true), ask: 'ما الآية التالية؟', opts, ref: refOf(nxt), full: Q.ayas[nxt][2] };
@@ -908,10 +914,10 @@ function qMut(g) {
   const seen = new Set([nt(g)]), sims = [];
   (mutIdx()[mutKey(W, 3)] || []).forEach(k => { if (k !== g && !seen.has(nt(k))) { seen.add(nt(k)); sims.push(k); } });
   if (sims.length < 2) return null;
-  let dis = sample(sims, 3);
-  if (dis.length < 3) { const c = Q.ayas[g][0]; dis = dis.concat(sample(chapterAyas(c).filter(k => k !== g && !seen.has(nt(k)) && wordsOf(k).length > 6), 3 - dis.length)); }
-  if (dis.length < 3) return null;
   const clipT = x => { const t = wordsOf(x).slice(3); return t.slice(0, 7).join(' ') + (t.length > 7 ? ' …' : ''); };
+  const c = Q.ayas[g][0], more = shuffle(chapterAyas(c).filter(k => k !== g && wordsOf(k).length > 6));
+  const dis = uniqOpts(g, [...shuffle(sims), ...more], clipT, 3);
+  if (dis.length < 3) return null;
   const opts = shuffle([{ t: clipT(g), ok: true }, ...dis.map(k => ({ t: clipT(k) }))]);
   return { type: 'mut', g, prompt: W.slice(0, 3).join(' ') + ' …', ask: 'آية متشابهة: أكمل بما بعد البداية', opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
@@ -920,7 +926,7 @@ function qPrev(g) {
   const W = wordsOf(g); if (W.length < 3) return null;
   const prv = g - 1, same = chapterAyas(c).filter(k => k !== g && k !== prv);
   const lw = x => normAr(wordsOf(x).slice(-1)[0] || ''), sim = same.filter(k => lw(k) === lw(prv));
-  let dis = sample(sim, 2); dis = dis.concat(sample(same.filter(k => !dis.includes(k)), 3 - dis.length));
+  const s2 = sample(sim, 2), dis = uniqOpts(prv, [...s2, ...shuffle(same.filter(k => !s2.includes(k)))], k => clip(wordsOf(k), 9), 3);
   if (dis.length < 3) return null;
   const opts = shuffle([{ t: clip(wordsOf(prv), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
   return { type: 'prev', g, prompt: clip(W, 14, true), ask: 'ما الآية السابقة؟', opts, ref: refOf(prv), full: Q.ayas[prv][2] };
