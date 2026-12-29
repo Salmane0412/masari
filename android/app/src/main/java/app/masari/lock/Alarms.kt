@@ -85,7 +85,7 @@ object Alarms {
         // réveil
         try {
             val w = JSONObject(p(c).getString("wake", "{}")!!)
-            if (w.optInt("on", 0) == 1) {
+            if (w.optBoolean("on", false) || w.optInt("on", 0) == 1) {   // la page envoie true/false, pas 1/0
                 val min = w.getInt("h") * 60 + w.getInt("m")
                 val t0 = ms(LocalDate.now(), min)
                 at(c, if (t0 > System.currentTimeMillis()) t0 else ms(LocalDate.now().plusDays(1), min), 310, mapOf("kind" to "wake"))
