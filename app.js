@@ -70,58 +70,18 @@ function load() {
   if (!S || !S.units || S.units.length !== NQ) {
     const t = todayStr();
     S = { v: 1, settings: { start: t, end: addMonths(t, 3), reviewCap: 8, rep: 20, font: 30, times: ['06:00', '20:30'], bookCap: 4 }, units: seedUnits(t), books: [], log: {}, fired: {} };
-    save(true);
+    save(true); syncForget(true); // appareil neuf ou stockage perdu : ne pas prendre ce vide pour des suppressions
   }
   ensure();
 }
 function save(skipSync) {
+  syncBeforeSave();
   S.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); }
   if (!skipSync) ghSchedule();
 }
 
-/* ---------- synchronisation GitHub (dépôt privé de l'utilisateur) ---------- */
-const GKEY = 'masari.gh';
-const gh = (() => { try { return Object.assign({ repo: '', token: '', auto: true, last: 0, msg: '' }, JSON.parse(localStorage.getItem(GKEY))); } catch (e) { return { repo: '', token: '', auto: true, last: 0, msg: '' }; } })();
-const ghSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(gh)); } catch (e) { } };
-const ghReady = () => gh.repo.includes('/') && gh.token.length > 10;
-const b64e = str => { let r = ''; new TextEncoder().encode(str).forEach(x => { r += String.fromCharCode(x); }); return btoa(r); };
-const b64d = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), c => c.charCodeAt(0)));
-const ghUrl = () => `https://api.github.com/repos/${gh.repo}/contents/masari.json`;
-const ghHead = () => ({ Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
-function ghStatus(msg) { gh.msg = msg; ghSave(); const el = $('#gh-status'); if (el) el.textContent = msg; }
-async function ghRemote() {
-  const r = await fetch(ghUrl(), { headers: ghHead(), cache: 'no-store' });
-  if (r.status === 404) return { sha: null, data: null };
-  if (r.status === 401 || r.status === 403) throw new Error('الرمز مرفوض أو صلاحياته غير كافية (Contents: قراءة وكتابة).');
-  if (!r.ok) throw new Error('ردّ GitHub بالرمز ' + r.status);
-  const j = await r.json(); return { sha: j.sha, data: JSON.parse(b64d(j.content)) };
-}
-async function ghPush(manual) {
-  if (!ghReady()) return;
-  try {
-    ghStatus('جارٍ الإرسال…');
-    const rem = await ghRemote();
-    if (rem.data && rem.data.updatedAt > (S.updatedAt || 0) + 1000 && !manual) { return ghPull(true); }
-    const body = { message: 'نسخة مساري ' + new Date().toISOString(), content: b64e(JSON.stringify(S)) };
-    if (rem.sha) body.sha = rem.sha;
-    const r = await fetch(ghUrl(), { method: 'PUT', headers: { ...ghHead(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) throw new Error('رُفضت الكتابة (' + r.status + ')');
-    gh.last = Date.now(); ghStatus('تمّت المزامنة ' + new Date().toLocaleTimeString('ar-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
-  } catch (e) { ghStatus('فشل: ' + e.message); }
-}
-async function ghPull(quiet) {
-  if (!ghReady()) return;
-  try {
-    const rem = await ghRemote();
-    if (!rem.data) { if (!quiet) ghStatus('لا توجد نسخة على GitHub بعد.'); return; }
-    if (rem.data.units && rem.data.units.length === NQ && (!quiet || rem.data.updatedAt > (S.updatedAt || 0))) {
-      S = rem.data; ensure(); save(true); gh.last = Date.now(); ghStatus('تم استرجاع البيانات من GitHub.'); route(); toast('تمت المزامنة من GitHub');
-    } else if (!quiet) ghStatus('محدَّث بالفعل.');
-  } catch (e) { ghStatus('فشل: ' + e.message); }
-}
-let ghTimer; function ghSchedule() { if (!ghReady() || !gh.auto) return; clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(false), 5000); }
-
+/* synchronisation : voir sync.js (réseau) et merge.js (fusion) */
 
 /* ---------- révision espacée ---------- */
 const LADDER = [1, 3, 7, 14, 30, 60, 120];
@@ -425,12 +385,12 @@ views.settings = () => {
   <div class="btns"><button class="btn" data-act="notif">تفعيل الإشعارات</button><button class="btn" data-act="ics">تذكيرات يومية (.ics)</button></div>
   <p class="sub">إشعارات المتصفح لا تصل إلا إذا كان مساري مفتوحًا أو مثبّتًا ونشطًا. للتذكير الموثوق استورد ملف .ics في تقويم هاتفك: ينشئ حدثًا يوميًا بتنبيه حتى تاريخ النهاية.</p>
   <h2>المزامنة مع GitHub</h2>
-  <p class="sub">نسخ احتياطي تلقائي لبياناتك في مستودع GitHub خاص بك لتجدها على كل أجهزتك. يبقى الرمز على هذا الجهاز ولا يدخل في التصدير.</p>
+  <p class="sub">تجد بياناتك على كل أجهزتك عبر مستودع GitHub خاص بك. تعديلات الأجهزة تُدمج ولا يحلّ بعضها محلّ بعض. يبقى الرمز على هذا الجهاز ولا يدخل في التصدير.</p>
   <label class="field"><span>المستودع الخاص (المالك/الاسم)</span><input type="text" id="gh-repo" dir="ltr" value="${esc(gh.repo)}" placeholder="Salmane0412/masari-data" autocapitalize="off" autocomplete="off"></label>
   <label class="field"><span>رمز الوصول (fine-grained، صلاحية Contents: قراءة وكتابة)</span><input type="password" id="gh-token" dir="ltr" value="${esc(gh.token)}" autocomplete="off"></label>
   <label class="field"><span>رمز الربط (انسخه من جهاز مضبوط والصقه هنا: يملأ الحقلين دفعة واحدة)</span><input type="text" id="gh-code" dir="ltr" placeholder="masari-link:…" autocomplete="off"></label>
   <div class="btns"><button class="btn" data-act="gh-copycode">نسخ رمز الربط</button><button class="btn" data-act="gh-qr">📷 رمز QR لربط جهاز آخر</button><button class="btn" data-act="gh-usecode">استعمال الرمز الملصوق</button></div>
-  <div class="btns"><button class="btn pri" data-act="gh-conn">حفظ واختبار</button><button class="btn" data-act="gh-push">إرسال الآن</button><button class="btn" data-act="gh-pull">استرجاع</button></div>
+  <div class="btns"><button class="btn pri" data-act="gh-conn">حفظ واختبار</button><button class="btn" data-act="gh-push">مزامنة الآن</button><a class="btn" href="#/sync" style="text-decoration:none;color:inherit">الأجهزة والنسخ السابقة</a></div>
   <div id="gh-qr" style="display:flex;justify-content:center;margin:10px 0"></div>
   <p class="sub" id="gh-status" role="status">${esc(gh.msg || (ghReady() ? 'جاهز.' : 'غير مضبوط.'))}</p>
   <h2>البيانات</h2>
@@ -1367,7 +1327,7 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
-const tabOf = n => ({ tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+const tabOf = n => ({ sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
 function route() {
   route.y = window.scrollY;
   const h = location.hash.replace(/^#\/?/, '') || 'today';
@@ -1555,15 +1515,15 @@ document.addEventListener('click', e => {
     case 'pin-off': case 'pin-change': { const cur = prompt('اكتب الرمز الحالي'); if (!cur) return; PIN.check(cur).then(ok => { if (!ok) return toast('رمز خاطئ'); PIN.clear(); route(); toast(act === 'pin-off' ? 'أُلغي الرمز' : 'اكتب الرمز الجديد'); }); break; }
     case 'gh-push': ghPush(true); break;
     case 'gh-pull': ghPull(false); break;
-    case 'export': download(`masari-backup-${t}.json`, JSON.stringify(S), 'application/json'); break;
-    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟')) { localStorage.removeItem(KEY); load(); go('#/today'); } break;
+    case 'export': download(`masari-backup-${t}.json`, JSON.stringify(syncFull()), 'application/json'); break;
+    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟' + (ghReady() ? ' الجهاز مربوط: ستعود بياناتك من GitHub عند المزامنة.' : ''))) { SDB.snap('قبل المسح', syncFull()); localStorage.removeItem(KEY); load(); go('#/today'); } break;
   }
 });
 document.addEventListener('change', e => {
   const id = e.target.id, v = e.target.value, s = S.settings;
   if (id === 'imp') {
     const f = e.target.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = () => { try { const o = JSON.parse(r.result); if (!o.units || o.units.length !== NQ) throw 0; S = o; ensure(); save(); go('#/today'); toast('تم استيراد النسخة'); } catch (x) { toast('ملف غير صالح.'); } };
+    r.onload = () => { try { const o = JSON.parse(r.result); if (!o.units || o.units.length !== NQ) throw 0; SDB.snap('قبل الاستيراد', syncFull()); syncForget(); syncAdopt(o); save(); go('#/today'); toast('تم استيراد النسخة'); } catch (x) { toast('ملف غير صالح.'); } };
     r.readAsText(f); return;
   }
   if (e.target.dataset && e.target.dataset.tj !== undefined) { s.tjCol[e.target.dataset.tj] = v; save(); applyTj(); return; }

@@ -83,6 +83,11 @@
       if (p[0] === 'lock' && p[1] === 'mode') return x === 'partner' || y === 'partner' ? 'partner' : clone(pick(p, x, y)); // الأشدّ دائمًا
       if (nums && isMax(p)) return Math.max(x, y);
       if (isDate(x) && isDate(y) && p[0] === 'errors') return x > y ? x : y;
+      if (p.length === 1 && p[0] === 'wird' && isO(x) && isO(y)) { // الموضع لا معنى له إلا مع مساره
+        const r = obj(o, x, y, p), w = prefer === 'a' ? x : y; r.track = w.track; r.pos = w.pos;
+        if (x.track === y.track && Number.isInteger(x.pos) && Number.isInteger(y.pos)) { const po = o ? o.pos : undefined; r.pos = o && x.pos === po ? y.pos : o && y.pos === po ? x.pos : Math.max(x.pos, y.pos); }
+        return r;
+      }
       if (isAtomic(p)) return clone(pick(p, x, y));
       if (isUnit(x) && isUnit(y)) return unit(o, x, y, p);
       if (isO(x) && isO(y)) return obj(o, x, y, p);

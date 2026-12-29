@@ -32,4 +32,5 @@ T('عشوائي: 3 أجهزة، 400 جولة، لا إضافة تضيع ولا �
     D.forEach(sync); D.forEach(sync);
     D.forEach(d => { assert.deepEqual(d.s.faidas.map(x => x.id).sort(), [...live].sort()); assert.equal(d.s.log['2026-12-29'].reps, reps); });
   } });
+T('موضع الورد: الأبعد عند المسار نفسه، ولا يُخلط بين مسارين', () => { const w = (t, p) => s => { s.wird = { track: t, pos: p, log: {} }; }; assert.equal(two(w(2, 9), w(2, 7)).state.wird.pos, 9); const r = two(w(2, 9), w(1, 14)).state.wird; assert.deepEqual([r.track, r.pos], [1, 14]); });
 console.log(`\n${n} tests OK`);
