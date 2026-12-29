@@ -4,12 +4,14 @@
 const GKEY = 'masari.gh';
 const GDEF = { repo: '', token: '', auto: true, last: 0, msg: '', ro: false, base: '', baseRepo: '', pend: '' };
 const gh = (() => { try { return Object.assign({ ...GDEF }, JSON.parse(localStorage.getItem(GKEY))); } catch (e) { return { ...GDEF }; } })();
-const ghSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(gh)); } catch (e) { } };
+const ghSave = () => { try { localStorage.setItem(GKEY, JSON.stringify(gh)); return true; } catch (e) { return false; } };
 const ghReady = () => gh.repo.includes('/') && gh.token.length > 10;
 const b64e = str => { let r = ''; new TextEncoder().encode(str).forEach(x => { r += String.fromCharCode(x); }); return btoa(r); };
 const b64d = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), c => c.charCodeAt(0)));
-const ghUrl = () => `https://api.github.com/repos/${gh.repo}/contents/masari.json`;
-const ghHead = () => ({ Authorization: 'Bearer ' + gh.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+// to : الوجهة كما كانت عند بدء العملية، حتى لا تنتقل كتابة بدأت لمستودع إلى مستودع آخر
+const ghTo = () => ({ repo: gh.repo, token: gh.token });
+const ghUrl = to => `https://api.github.com/repos/${to.repo}/contents/masari.json`;
+const ghHead = to => ({ Authorization: 'Bearer ' + to.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
 function ghStatus(msg) { gh.msg = msg; ghSave(); document.querySelectorAll('#gh-status').forEach(el => { el.textContent = msg; }); }
 
 /* ---------- تخزين محلي للنسخة المشتركة والنسخ السابقة (IndexedDB) ---------- */
@@ -31,12 +33,11 @@ const SDB = (() => {
   };
 })();
 
-function syncFull() { if (window.IDEAS) IDEAS.list(); return { ...S }; } // list() تنقل الأفكار القديمة إلى S إن وُجدت
+function syncFull() { if (window.IDEAS) IDEAS.list(); const o = { ...S }; delete o._rev; delete o._par; return o; } // list() تنقل الأفكار القديمة إلى S إن وُجدت
 function syncAdopt(st) { // يحلّ st محلّ S (يُستدعى حين لا تكون الواجهة مشغولة)
   const o = { ...st }; delete o._sync;
   const at = o.updatedAt; S = o; ensure(); if (at) S.updatedAt = at;
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); return false; }
-  return true;
+  return syncWrite();
 }
 const syncValid = o => !!(o && o.settings && Array.isArray(o.units) && o.units.length === NQ);
 // بعد مسح الجهاز أو بذره من جديد: لا يُفهم الفراغ على أنه حذف
@@ -49,14 +50,14 @@ function syncBusy() {
 function syncShow() { applyTj(); route(); }
 
 /* ---------- الشبكة ---------- */
-async function ghRemote() {
-  const r = await fetch(ghUrl(), { headers: ghHead(), cache: 'no-store' });
+async function ghRemote(to = ghTo()) {
+  const r = await fetch(ghUrl(to), { headers: ghHead(to), cache: 'no-store' });
   if (r.status === 404) return { sha: null, data: null };
   if (r.status === 401 || r.status === 403) throw new Error('الرمز مرفوض أو صلاحياته غير كافية (Contents: قراءة وكتابة).');
   if (!r.ok) throw new Error('ردّ GitHub بالرمز ' + r.status);
   const j = await r.json(); let c = j.content;
   if (!c) { // فوق 1 م.ب لا يعيد GitHub المحتوى هنا
-    const q = await fetch(`https://api.github.com/repos/${gh.repo}/git/blobs/${j.sha}`, { headers: ghHead() }); if (!q.ok) throw new Error('تعذّرت قراءة النسخة (' + q.status + ')'); c = (await q.json()).content;
+    const q = await fetch(`https://api.github.com/repos/${to.repo}/git/blobs/${j.sha}`, { headers: ghHead(to) }); if (!q.ok) throw new Error('تعذّرت قراءة النسخة (' + q.status + ')'); c = (await q.json()).content;
   }
   let data; try { data = JSON.parse(b64d(c)); } catch (e) { throw new Error('النسخة البعيدة غير مقروءة. لم يُكتب شيء فوقها.'); }
   if (!syncValid(data)) throw new Error('النسخة البعيدة ليست بيانات مساري. لم يُكتب شيء فوقها.');
@@ -74,10 +75,15 @@ function ghSync(manual) {
   syncRun = (navigator.locks ? navigator.locks.request('masari-sync', job) : job()).finally(() => { syncRun = null; if (syncAgain) { syncAgain = false; ghSchedule(1500); } });
   return syncRun;
 }
+const NOJOURNAL = 'تخزين المتصفح لا يقبل الكتابة، فلم يُرسل شيء.';
+function syncLater() { ghStatus('المزامنة مؤجّلة حتى تنهي ما بيدك.'); clearTimeout(ghTimer); ghTimer = setTimeout(() => ghSync(), 20000); }
 async function syncOnce(manual) {
   if (manual) ghStatus('جارٍ المزامنة…');
   for (let i = 0; i < 6; i++) {
-    const repo = gh.repo, rem = await ghRemote();
+    try { Object.assign(gh, JSON.parse(localStorage.getItem(GKEY))); } catch (e) { } // قد تكون نافذة أخرى زامنت للتو
+    const to = ghTo(), repo = to.repo, moved = () => gh.repo !== to.repo || gh.token !== to.token;
+    const rem = await ghRemote(to);
+    if (moved()) return ghStatus('تغيّرت إعدادات الربط أثناء المزامنة. لم يُكتب شيء.');
     if (gh.ro) { // جهاز عرض: يقرأ فقط
       if (!rem.data) return ghStatus('لا توجد نسخة على GitHub بعد.');
       if (!MERGE.sameState(syncFull(), rem.data) && !syncBusy()) { syncAdopt(rem.data); syncShow(); }
@@ -88,18 +94,20 @@ async function syncOnce(manual) {
     if (rem.data) {
       const hist = (rem.data._sync && rem.data._sync.hist) || [];
       if (gh.pend && gh.baseRepo === repo && hist.includes(gh.pend)) { const p = await SDB.get('pend'); if (p && p.id === gh.pend) base = p.data; } // كُتبت نسختنا وضاع الردّ
-      if (!base && gh.base && gh.baseRepo === repo) { const b = await SDB.get('b:' + gh.base); if (b) base = b.data; }
+      if (!base && gh.base && gh.baseRepo === repo) { const b = await SDB.get('b:' + gh.base); if (b) base = b.data; else { const p = await SDB.get('pend'); if (p && p.id === gh.base) base = p.data; } }
       const remote = { ...rem.data }; delete remote._sync;
       const prefer = base || known ? undefined : 'b'; // جهاز يُربط أول مرة: إعداداته الافتراضية لا تغلب
       const changed = !base || !MERGE.sameState(base, remote);
-      if (changed && !manual && syncBusy()) { ghStatus('المزامنة مؤجّلة حتى تنهي ما بيدك.'); clearTimeout(ghTimer); ghTimer = setTimeout(() => ghSync(), 20000); return; }
+      if (changed && !manual && syncBusy()) return syncLater();
       const before = syncFull();
       if (changed && !MERGE.sameState(before, remote)) {
         const kept = await SDB.snap('قبل الدمج', MERGE.clone(before), MERGE.merge(base, before, remote, prefer).conflicts);
         if (!kept && !base) toast('تنبيه: تعذّر حفظ نسخة سابقة على هذا الجهاز.');
       }
-      const id = syncId(); await SDB.put('b:' + id, { data: remote });
-      if (changed && !manual && syncBusy()) { SDB.del('b:' + id); clearTimeout(ghTimer); ghTimer = setTimeout(() => ghSync(), 20000); return; }
+      const id = syncId(); if (!await SDB.put('b:' + id, { data: remote })) throw new Error(NOJOURNAL);
+      if (moved()) { SDB.del('b:' + id); return ghStatus('تغيّرت إعدادات الربط أثناء المزامنة. لم يُكتب شيء.'); }
+      if (!tabFresh()) { SDB.del('b:' + id); return syncLater(); }
+      if (changed && !manual && syncBusy()) { SDB.del('b:' + id); return syncLater(); }
       // من هنا بلا انتظار: S لا يتغيّر بين الدمج والحفظ
       const local = syncFull(), out = MERGE.merge(base, local, remote, prefer).state;
       if (!MERGE.sameState(out, local)) { if (!syncAdopt(out)) throw new Error('لا مساحة للحفظ.'); if (!syncBusy()) syncShow(); toast('وصلت تعديلات من جهاز آخر'); }
@@ -107,12 +115,17 @@ async function syncOnce(manual) {
       if (MERGE.sameState(syncFull(), remote)) return ghStatus('كل شيء متزامن ' + syncClock());
     }
     if (!gh.auto && !manual) return ghStatus('تعديلات لم تُرسل بعد.');
+    if (!tabFresh()) return syncLater();
     const data = MERGE.clone(syncFull()), id = syncId(), hist = [id].concat((rem.data && rem.data._sync && rem.data._sync.hist) || []).slice(0, 60);
-    await SDB.put('pend', { id, data }); gh.pend = id; gh.baseRepo = repo; ghSave();
+    // أثر دائم قبل الإرسال: بدونه، إن ضاع ردّ الخادم، تُحسب الزيادة نفسها مرتين
+    if (!await SDB.put('pend', { id, data })) throw new Error(NOJOURNAL);
+    if (moved()) return ghStatus('تغيّرت إعدادات الربط أثناء المزامنة. لم يُكتب شيء.');
+    gh.pend = id; gh.baseRepo = repo; if (!ghSave()) throw new Error(NOJOURNAL);
     const body = { message: 'نسخة مساري ' + new Date().toISOString(), content: b64e(JSON.stringify({ ...data, _sync: { v: 1, hist } })) }; if (rem.sha) body.sha = rem.sha;
-    const r = await fetch(ghUrl(), { method: 'PUT', headers: { ...ghHead(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch(ghUrl(to), { method: 'PUT', headers: { ...ghHead(to), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.status === 409 || r.status === 422) { await syncWait(400 * (i + 1) + Math.random() * 600); continue; } // جهاز آخر سبقنا: نعيد القراءة والدمج
     if (!r.ok) throw new Error('رُفضت الكتابة (' + r.status + ').');
+    if (moved()) return;
     await SDB.put('b:' + id, { data }); syncBase(id); gh.pend = ''; gh.last = Date.now();
     return ghStatus('تمّت المزامنة ' + syncClock());
   }
@@ -125,16 +138,43 @@ const syncClock = () => new Date().toLocaleTimeString('ar-u-nu-latn', { hour: '2
 const ghPush = manual => ghSync(!!manual), ghPull = quiet => ghSync(!quiet);
 
 /* ---------- نافذتان مفتوحتان على الجهاز نفسه (الويب وتطبيق سطح المكتب يتشاركان التخزين) ---------- */
-let tabOther = null; // { base, other } : كتبت نافذة أخرى ونحن مشغولون
-function syncBeforeSave() { if (!tabOther) return; const o = tabOther; tabOther = null; const at = S.updatedAt; S = MERGE.merge(o.base, S, o.other).state; ensure(); S.updatedAt = at; }
-function syncTabAdopt() { if (!tabOther || syncBusy()) return; const o = tabOther; tabOther = null; S = MERGE.merge(o.base, S, o.other).state; ensure(); syncShow(); }
+/* كل حفظ يحمل رقمه (_rev) ورقم النسخة التي بُني عليها (_par): بذلك نميّز كتابة لاحقة من كتابة متزامنة لم ترَ ما كتبه غيرها. */
+const tab = { rev: '', text: '', seen: new Map(), other: null }; // other: { base, state, rev, mixed } نسخة نافذة أخرى تنتظر الدمج
+const tabSee = (rev, text) => { if (!rev) return; tab.seen.set(rev, text); if (tab.seen.size > 8) tab.seen.delete(tab.seen.keys().next().value); };
+const tabParse = t => { try { const o = JSON.parse(t); return syncValid(o) ? o : null; } catch (e) { return null; } };
+function tabInit() { try { tab.text = localStorage.getItem(KEY) || ''; } catch (e) { } tab.rev = S._rev || ''; tabSee(tab.rev, tab.text); }
+function tabHear(text, oldText) {
+  if (!text || text === tab.text) return; const st = tabParse(text); if (!st || (st._rev && tab.seen.has(st._rev))) return;
+  const p = tab.other;
+  if (p && st._par && st._par === p.rev) { p.state = st; p.rev = st._rev; }
+  else if (p) { p.state = MERGE.merge(p.base, p.state, st).state; p.rev = ''; p.mixed = true; }
+  else {
+    const direct = !!st._par && st._par === tab.rev, from = st._rev ? tab.seen.get(st._par) : oldText;
+    tab.other = { base: from ? tabParse(from) : null, state: st, rev: st._rev || '', mixed: !direct && !!st._rev };
+  }
+  tabSee(st._rev, text);
+  tab.last = { rev: st._rev || '', text };
+}
+// يقرأ ما في التخزين الآن: الحدث قد يتأخر عن الكتابة
+function tabPeek() { let t = null; try { t = localStorage.getItem(KEY); } catch (e) { } tabHear(t); }
+function tabTake() {
+  const p = tab.other; if (!p) return false; tab.other = null; const at = S.updatedAt;
+  S = MERGE.merge(p.base, S, p.state).state; ensure(); S.updatedAt = Math.max(at || 0, p.state.updatedAt || 0);
+  tab.rev = tab.last.rev; tab.text = tab.last.text; S._rev = tab.rev;
+  return p.mixed && !MERGE.sameLoose(S, tabParse(tab.text) || {}); // في التخزين نقص: يجب أن نكتب
+}
+function syncWrite() { // الكتابة الوحيدة في masari.v1
+  tabPeek(); if (tab.other) tabTake();
+  const rev = syncId(); S._par = tab.rev; S._rev = rev; const text = JSON.stringify(S);
+  try { localStorage.setItem(KEY, text); } catch (e) { S._rev = tab.rev; toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); return false; }
+  tab.rev = rev; tab.text = text; tabSee(rev, text); return true;
+}
+function syncTabAdopt() { if (!tab.other || syncBusy()) return; if (tabTake()) syncWrite(); syncShow(); }
+const tabFresh = () => { tabPeek(); syncTabAdopt(); return !tab.other; }; // S يشمل كل ما كتبته النوافذ الأخرى
 addEventListener('storage', e => {
   if (e.key === GKEY && e.newValue) { try { Object.assign(gh, JSON.parse(e.newValue)); } catch (x) { } return; }
-  if (e.key !== 'masari.v1' || !e.newValue) return;
-  let other, base; try { other = JSON.parse(e.newValue); base = JSON.parse(e.oldValue); } catch (x) { return; }
-  if (!syncValid(other)) return;
-  tabOther = { base: tabOther ? tabOther.base : (syncValid(base) ? base : null), other };
-  syncTabAdopt();
+  if (e.key !== KEY || !e.newValue) return;
+  tabHear(e.newValue, e.oldValue); syncTabAdopt();
 });
 addEventListener('hashchange', () => setTimeout(syncTabAdopt, 0));
 

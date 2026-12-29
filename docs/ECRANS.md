@@ -20,6 +20,8 @@ Pas de Tauri ni d'Electron pour l'instant : un second paquet à compiler et à m
   - vraie contradiction : la plus récente gagne, l'autre valeur est gardée dans la copie précédente ;
   - mode de verrouillage contradictoire : le plus strict gagne.
 - `sync.js` : lecture, fusion, écriture dans le dépôt privé (`masari.json`). Si un autre appareil écrit en même temps, on relit et on refusionne. Une copie distante illisible n'est jamais remplacée. La copie commune et les 12 dernières copies sont dans IndexedDB.
+- Rien n'est envoyé sans trace locale durable (IndexedDB) : sinon une réponse perdue ferait compter deux fois. Changer de dépôt pendant une synchronisation l'annule.
+- Plusieurs fenêtres : chaque enregistrement porte `_rev` et `_par` ; `syncWrite()` est la seule écriture de `masari.v1` et relit le stockage avant d'écrire.
 - La fusion attend si une récitation, un test, une saisie ou une fiche est en cours.
 - **Toutes les installations doivent avoir cette version.** Un appareil resté sur l'ancien code remplace encore tout par sa copie.
 - Limite connue : un même paiement récurrent validé sur deux appareils avant synchronisation donne deux opérations.
@@ -36,7 +38,7 @@ Ouvrir le site dans Edge ou Chrome, puis « Installer l'application » dans la b
 La page montre l'heure, les prières et le passage du jour. Les tâches sont masquées par défaut. Finances et santé n'y figurent jamais.
 
 ## Export
-Copie complète JSON dans `#/sync`. Le bouton CSV charge `exporter.js` (`EXPORTER.bundle(S)`) dès qu'il existe ; l'ajouter alors à `SHELL` dans `sw.js`.
+Copie complète JSON dans `#/sync`. Le bouton CSV charge `exporter.js` (`EXPORTER.bundle(S)`) dès qu'il existe ; il est déjà prévu dans `EXTRA` de `sw.js`.
 
 ## Tests
 `node tests/merge.test.js` et `tests/sync.pw.js` (GitHub simulé, plusieurs appareils, données inventées), `tests/update.pw.js` (cache et arrivée des mises à jour).

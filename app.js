@@ -70,6 +70,7 @@ function ensure() { S.errors = S.errors || {}; S.mread = S.mread || {}; S.mmem =
   if (!S.pv) { S.pv = 1; NEW_ORDER.forEach(c => { for (let i = 0; i < NQ; i++) if (S.units[i].s === 'none' && overlapsCh(i, c)) S.units[i].pri = 1; }); } }
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (syncValid(S)) tabInit();
   if (!S || !S.units || S.units.length !== NQ) {
     const t = todayStr();
     S = { v: 1, settings: { start: t, end: addMonths(t, 3), reviewCap: 8, rep: 20, font: 30, times: ['06:00', '20:30'], bookCap: 4 }, units: seedUnits(t), books: [], log: {}, fired: {} };
@@ -78,9 +79,8 @@ function load() {
   ensure();
 }
 function save(skipSync) {
-  syncBeforeSave();
-  S.updatedAt = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); }
+  S.updatedAt = Math.max(Date.now(), (S.updatedAt || 0) + 1); // ساعة جهاز متقدّمة لا تجعل تعديلاته تغلب دائمًا
+  syncWrite();
   if (!skipSync) ghSchedule();
 }
 
