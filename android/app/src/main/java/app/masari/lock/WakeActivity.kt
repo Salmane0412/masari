@@ -7,7 +7,6 @@ import android.media.RingtoneManager
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.ActionMode
 import android.view.Menu
@@ -27,6 +26,16 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var greeting = ""
     private var last = ""
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private var vol = 0
+    /** Certains téléphones (Moto Actions, « prendre pour couper le son ») mettent le volume d'alarme à 0 dès qu'on les prend en main : on le remet au niveau de départ tant que la phrase n'est pas écrite. */
+    private val keepVol = object : Runnable {
+        override fun run() {
+            val am = getSystemService(android.media.AudioManager::class.java)
+            try { if (am.getStreamVolume(android.media.AudioManager.STREAM_ALARM) < vol) am.setStreamVolume(android.media.AudioManager.STREAM_ALARM, vol, 0) } catch (e: Exception) { }
+            h.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
@@ -46,6 +55,8 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
                 if (android.os.Build.VERSION.SDK_INT >= 28) it.isLooping = true
                 it.audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build(); it.play() }
         } catch (e: Exception) { }
+        vol = getSystemService(android.media.AudioManager::class.java).getStreamVolume(android.media.AudioManager.STREAM_ALARM)
+        h.postDelayed(keepVol, 1000)
 
         val col = LinearLayout(this); col.orientation = LinearLayout.VERTICAL
         col.setPadding(40, 100, 40, 40); col.setBackgroundColor(Color.parseColor("#0E1A24")); col.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -55,7 +66,7 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
         col.addView(tv(target, 19f).apply { setBackgroundColor(Color.parseColor("#16293a")); setPadding(24, 24, 24, 24) })
         val counter = tv("0 / ${norm(target).length}", 16f); col.addView(counter)
         val input = EditText(this)
-        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        input.inputType = MainSeule.TYPE
         input.minLines = 3; input.textSize = 18f; input.setTextColor(Color.WHITE)
         input.isLongClickable = false; input.setTextIsSelectable(false)
         val deny = object : ActionMode.Callback {
@@ -71,8 +82,8 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
             override fun onTextChanged(s: CharSequence?, st: Int, bf: Int, c: Int) {}
             override fun afterTextChanged(e: Editable?) {
                 val t = e?.toString() ?: ""
-                if (t.length - last.length > 3) { input.setText(last); input.setSelection(last.length)
-                    Toast.makeText(this@WakeActivity, "اللصق ممنوع: اكتب بيدك.", Toast.LENGTH_SHORT).show(); return }
+                if (!MainSeule.ok(last, t)) { input.setText(last); input.setSelection(last.length)
+                    Toast.makeText(this@WakeActivity, "اكتب بيدك حرفًا بحرف: لا لصق ولا اقتراحات.", Toast.LENGTH_SHORT).show(); return }
                 last = t
                 val typed = norm(t); val tn = norm(target)
                 counter.text = if (tn.startsWith(typed)) "${typed.length} / ${tn.length}" else "❌ خطأ: صحّح آخر ما كتبت"
@@ -83,6 +94,7 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun done() {
+        h.removeCallbacks(keepVol)
         ring?.stop(); ring = null
         try { getSystemService(android.app.NotificationManager::class.java).cancel(310) } catch (e: Exception) { }
         Events.add(this, "wake_ok")
@@ -104,13 +116,13 @@ class WakeActivity : Activity(), TextToSpeech.OnInitListener {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { /* le retour ne coupe pas la sonnerie */ }
-    override fun onDestroy() { ring?.stop(); tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { h.removeCallbacks(keepVol); ring?.stop(); tts?.shutdown(); super.onDestroy() }
 
     private fun norm(t: String) = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "").replace(Regex("\\s+"), " ").trim()
     companion object {
         val DEFAULT_PHRASES = listOf(
             "أستيقظ الآن لأنني أريد أن أبدأ يومي بالصلاة والعمل النافع",
-            "ربّ اجعلني مقيم الصلاة ومن ذريتي وتقبّل دعاء",
-            "من جدّ وجد ومن زرع حصد فأنهض الآن ولا أؤجّل")
+            "ربّ اجعلني مقيم الصلاة ومن ذريتي ربنا وتقبّل دعاء",
+            "من جدّ وجد ومن زرع حصد سأنهض الآن ولن أؤجّل")
     }
 }

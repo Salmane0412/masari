@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
-import android.text.InputType
 import android.text.TextWatcher
 import android.view.ActionMode
 import android.view.Gravity
@@ -43,7 +42,7 @@ class WhyActivity : Activity() {
         val need = norm(target).length
         val counter = tv("0 / $need", 16f)
         val input = EditText(this)
-        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        input.inputType = MainSeule.TYPE
         input.minLines = 8; input.gravity = Gravity.TOP or Gravity.START; input.textSize = 17f
         input.setTextColor(Color.WHITE); input.setHintTextColor(Color.GRAY); input.hint = "اكتب الرسالة هنا…"
         input.isLongClickable = false; input.setTextIsSelectable(false)
@@ -62,9 +61,9 @@ class WhyActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, st: Int, bf: Int, c: Int) {}
             override fun afterTextChanged(e: Editable?) {
                 val t = e?.toString() ?: ""
-                if (t.length - last.length > 12) { // لصق أو إدراج كتلة
+                if (!MainSeule.ok(last, t)) { // لصق أو كلمة مقترحة
                     input.setText(last); input.setSelection(last.length)
-                    Toast.makeText(this@WhyActivity, "اللصق ممنوع: اكتب بيدك.", Toast.LENGTH_SHORT).show(); return
+                    Toast.makeText(this@WhyActivity, "اكتب بيدك حرفًا بحرف: لا لصق ولا اقتراحات.", Toast.LENGTH_SHORT).show(); return
                 }
                 last = t
                 val typed = norm(t); val tn = norm(target)
