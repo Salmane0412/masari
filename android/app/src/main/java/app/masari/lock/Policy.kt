@@ -20,7 +20,9 @@ data class Cfg(
     val waFilter: Boolean = false,               // filtrer les notifications WhatsApp
     val waAllow: Set<String> = emptySet(),       // noms dont les notifications passent
     val webBlock: Boolean = false,
-    val domains: Set<String> = emptySet()
+    val domains: Set<String> = emptySet(),
+    val nightFrom: Int = -1,                     // mode nuit : début (minutes depuis minuit), -1 = désactivé
+    val nightTo: Int = -1                        // mode nuit : fin
 )
 
 object Policy {
@@ -30,15 +32,19 @@ object Policy {
     fun fromJson(o: JSONObject): Cfg {
         val b = HashMap<String, Int>(); val bo = o.optJSONObject("budgets")
         if (bo != null) for (k in bo.keys()) { val v = bo.optInt(k, -1); if (v >= 0) b[k] = v }
+        val from = o.optInt("nightFrom", -1)
+        val to = o.optInt("nightTo", -1)
+        val nightEnabled = from in 0 until 1440 && to in 0 until 1440 && from != to
         return Cfg(set(o.optJSONArray("banned")), set(o.optJSONArray("bannedNames")), set(o.optJSONArray("until")), set(o.optJSONArray("allowed")),
             o.optBoolean("blockAll"), b, o.optBoolean("waFilter"), set(o.optJSONArray("waAllow")), o.optBoolean("webBlock"),
-            set(o.optJSONArray("domains")).map { it.lowercase().removePrefix("www.") }.filter { it.contains('.') }.toSet())
+            set(o.optJSONArray("domains")).map { it.lowercase().removePrefix("www.") }.filter { it.contains('.') }.toSet(),
+            if (nightEnabled) from else -1, if (nightEnabled) to else -1)
     }
     fun toJson(c: Cfg): JSONObject = JSONObject()
         .put("banned", JSONArray(c.banned.toList())).put("bannedNames", JSONArray(c.bannedNames.toList()))
         .put("until", JSONArray(c.until.toList())).put("allowed", JSONArray(c.allowed.toList())).put("blockAll", c.blockAll)
         .put("budgets", JSONObject(c.budgets as Map<*, *>)).put("waFilter", c.waFilter).put("waAllow", JSONArray(c.waAllow.toList()))
-        .put("webBlock", c.webBlock).put("domains", JSONArray(c.domains.toList()))
+        .put("webBlock", c.webBlock).put("domains", JSONArray(c.domains.toList())).put("nightFrom", c.nightFrom).put("nightTo", c.nightTo)
 
     /** Configuration en vigueur (reprend les anciens réglages de la v1 au premier lancement). */
     fun current(c: Context): Cfg {
@@ -52,6 +58,24 @@ object Policy {
         Store.setWebBlock(c, cfg.webBlock); Store.setDomains(c, cfg.domains.joinToString("\n"))
     }
 
+    private fun minuteOffset(start: Int, minute: Int) = Math.floorMod(minute - start, 1440)
+
+    /** Durée (min) de la fenêtre de nuit ; 0 si désactivée. */
+    private fun nightLen(c: Cfg): Int =
+        if (c.nightFrom in 0 until 1440 && c.nightTo in 0 until 1440) minuteOffset(c.nightFrom, c.nightTo) else 0
+
+    private fun coversNight(cur: Cfg, nw: Cfg): Boolean {
+        val oldLength = nightLen(cur)
+        return oldLength == 0 || minuteOffset(nw.nightFrom, cur.nightFrom) + oldLength <= nightLen(nw)
+    }
+
+    /** Vrai si on est dans la fenêtre de nuit (qui peut passer minuit). */
+    fun nightNow(c: Cfg): Boolean {
+        if (nightLen(c) == 0) return false
+        val t = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        return minuteOffset(c.nightFrom, t) < nightLen(c)
+    }
+
     /** La version la plus stricte des deux : ce qui peut s'appliquer sans délai. */
     fun strengthen(cur: Cfg, nw: Cfg): Cfg {
         val budgets = HashMap<String, Int>()
@@ -60,8 +84,10 @@ object Policy {
             budgets[k] = if (a == null) b!! else if (b == null) a else minOf(a, b)
         }
         val waAllow = if (!cur.waFilter) nw.waAllow else cur.waAllow intersect nw.waAllow
+        val night = if (coversNight(cur, nw)) nw else cur
         return Cfg(cur.banned union nw.banned, cur.bannedNames union nw.bannedNames, cur.until union nw.until, cur.allowed intersect nw.allowed,
-            cur.blockAll || nw.blockAll, budgets, cur.waFilter || nw.waFilter, waAllow, cur.webBlock || nw.webBlock, cur.domains union nw.domains)
+            cur.blockAll || nw.blockAll, budgets, cur.waFilter || nw.waFilter, waAllow, cur.webBlock || nw.webBlock, cur.domains union nw.domains,
+            night.nightFrom, night.nightTo)
     }
 
     /** Retourne "applied", "pending" ou "bad-code". */
@@ -69,7 +95,8 @@ object Policy {
         val cur = current(c)
         val strong = strengthen(cur, nw)
         val free = Store.setupWindow(c) || Store.disableAllowed(c)
-        if (strong == nw || free) { save(c, nw); p(c).edit().remove("pending").apply(); return "applied" }
+        val nightPreserved = coversNight(cur, nw)
+        if (strong == nw || (free && nightPreserved)) { save(c, nw); p(c).edit().remove("pending").apply(); return "applied" }
         if (!partnerCode.isNullOrBlank()) {
             if (Codes.verifyPartner(c, partnerCode)) { save(c, nw); p(c).edit().remove("pending").apply(); Partner.send(c, "تخفيف القيود", "أُدخل رمزك لتخفيف قواعد الحجب.", "partner-ok"); return "applied" }
             return "bad-code"
