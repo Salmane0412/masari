@@ -189,6 +189,6 @@
     } catch (e) { }
   }
   window.addEventListener('hashchange', () => setTimeout(sync, 300));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { draft = null; setTimeout(sync, 300); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!$('#ph-bnames')) draft = null; setTimeout(sync, 300); } });
   setTimeout(sync, 2000);
 })();
