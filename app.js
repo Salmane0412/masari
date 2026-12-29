@@ -315,7 +315,7 @@ views.today = () => {
   const pin = (window.PIN && !PIN.get() && !localStorage.getItem('masari.pinskip')) ? `<div class="card" style="border-color:var(--accent)"><b>🔐 فعّل رمز الدخول</b><p class="muted">بياناتك شخصية (مالية، عبادات، ملاحظات). اجعل لها قفلًا برمز سري.</p><div class="btns"><a class="btn pri" href="#/pin">تفعيل الآن</a><button class="btn" data-act="pin-skip">لاحقًا</button></div></div>` : '';
   return `
   <div class="hero-title">وردك اليوم</div>
-  <div class="sub">${kline} · بقي ${P.daysLeft} يومًا حتى ${fmtD(S.settings.end, { day: 'numeric', month: 'long' })}</div>
+  <div class="sub">${kline}</div>
   ${window.wirdHtml ? wirdHtml() : ''}
   <h2>الصلاة</h2>
   ${(window.TODAY_TOP || []).map(hk).join('')}
@@ -327,7 +327,6 @@ views.today = () => {
       <div class="pbar sm"><i class="po" style="width:${c.official / 2.4}%"></i><i class="pe" style="width:${c.extra / 2.4}%"></i></div>
       <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : c.needExtra ? `الإضافي المطلوب ${c.perWeek} أسبوعيًا` : 'البرنامج الرسمي يكفي'}</span></div>
   </div>
-  ${behindBanner()}
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
   ${bRows ? `<h2>الكتب والمتون</h2><div class="rows">${bRows}</div>` : ''}
