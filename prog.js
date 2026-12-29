@@ -32,10 +32,13 @@
   }
   function unitsOfDay(P, d) { const n = memDayNo(P, d); return n ? [2 * (n - 1), 2 * (n - 1) + 1].filter(i => i < NQ) : []; }
   function dateOfUnit(P, i) { // تاريخ يوم الربع في الجدول
-    const n = Math.floor(i / 2) + 1; let k = 0;
-    for (let d = P.start; k < 1000; d = add(d, 1)) if (kind(d) === 'mem' && ++k === n) return d;
-    return null;
+    const n = Math.floor(i / 2); if (!P.start || !(n >= 0)) return null;
+    // جدول محسوب مرة واحدة لكل تاريخ بداية: كانت كل قراءة تعيد العدّ من أول يوم
+    if (sched.start !== P.start) { sched.start = P.start; sched.days = []; sched.next = P.start; }
+    while (sched.days.length <= n) { if (kind(sched.next) === 'mem') sched.days.push(sched.next); sched.next = add(sched.next, 1); }
+    return sched.days[n];
   }
+  const sched = { start: null, days: [], next: null };
   const isDone = (P, i) => !!P.done[i];
   const kindOf = (P, i) => P.done[i] ? P.done[i].k : null;
 
