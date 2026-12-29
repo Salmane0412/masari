@@ -17,7 +17,7 @@ Application personnelle universelle (Coran/hifz, suivi de récitation, santé, s
 - `locate.js` : localisation dans tout le Coran, branchée dans `app.js` (`followLocate`, appelée par le suivi de récitation).
 - `waqf.js` : signes de waqf extraits de Tanzil Uthmani 1.1 (tanzil.net, CC BY 3.0), indexés par aya et par mot de `data.js`.
 - Android (`android/`, paquet `app.masari.lock`), une classe par fichier sauf mention :
-  - interface : `MainActivity` (WebView), `NativeBridge` (`MasariNative`), `SpeechBridge` (`AndroidSpeech`), `LockActivity` (écran de blocage), `WhyActivity` (déverrouillage par copie exacte d'un texte fixe), `WakeActivity` (réveil), `MainSeule` (saisie lettre par lettre, commune aux deux copies) ;
+  - interface : `MainActivity` (WebView), `NativeBridge` (`MasariNative`), `SpeechBridge` (`AndroidSpeech`), `LockActivity` (écran de blocage), `WhyActivity` (déverrouillage par copie exacte d'un texte fixe), `WakeActivity` (réveil) et `WakeService` (sa sonnerie), `MainSeule` (saisie lettre par lettre, commune aux deux copies) ;
   - blocage : `BlockerService` (accessibilité), `DnsVpnService` (VPN local, DNS seulement), `VpnGuard` (relance ce VPN), `NotifFilter` (notifications WhatsApp), `MasariAdmin` (administrateur de l'appareil) ;
   - règles et données : `Policy.kt` (`Cfg`, `Policy`, `Events`), `Store`, `Codes`, `Partner` (alertes ntfy), `Prayer` ;
   - `Alarms.kt` : `Alarms`, `Watchdog`, `AlarmReceiver`, `BootReceiver`.

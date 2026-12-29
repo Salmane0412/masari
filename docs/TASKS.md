@@ -35,3 +35,19 @@ C. Données du mushaf : télécharger (internet libre sur le PC) le texte Tanzil
 D. Horodatage mot par mot : si l'utilisateur a créé un compte QUL, récupérer la récitation avec segments d'Al-Husary ; sinon proposer une alternative libre (mesurer les durées par alignement forcé avec le modèle Coran local).
 E. Makharij : vérifier que les vidéos YouTube s'intègrent en iframe dans la WebView Android (lecture, plein écran, rotation).
 F. Idées : proposer au chef 10 améliorations concrètes, classées par valeur pour le hifz et coût, avec ce qui a été réellement observé.
+
+## Codex (29/12/2026)
+Base de travail : la branche `essai-fusion-2026-12`, qui réunit `testeur-2026-12` et `codex-corrections`. `codex-corrections` n'a pas été modifiée. Ne rien pousser sur `main`.
+
+Corrigé pendant la fusion, à reprendre si `codex-corrections` continue seule :
+1. `WakeService.kt` : l'appel à `MediaPlayer.create` ne compilait pas (il manque l'argument `SurfaceHolder`, `null` ici).
+2. `Alarms.wakeConfig` : la page envoie `on: true/false`. `optInt("on") == 1` ne programmait donc jamais le réveil.
+3. `Store.clockCheck` : tout redémarrage, et tout écart de plus de 2 s, comptait comme un incident. Avec l'heure automatique, un redémarrage simple et une correction de moins d'une minute sont maintenant admis, et les délais gardent le temps qui leur restait. Avec l'heure manuelle, rien n'est assoupli.
+4. `WakeService` : Moto Actions met le volume d'alarme à 0 à la prise en main ; le service le remet.
+
+À faire, sans compiler Android (le PC de test compile et essaie sur le téléphone) :
+1. Relire `Store.afterReboot` et chercher un cas où un délai serait raccourci.
+2. Proposer une règle pour un voyage : un changement automatique de fuseau ferme aujourd'hui les exceptions et vide les budgets pendant 24 h.
+3. `BlockerService.block` : l'écran d'accueil peut passer après l'écran d'explication, qui reste alors caché. Proposer un ordre sûr.
+4. `WakeService` : si la sonnerie par défaut est absente ou illisible, le réveil est muet. Prévoir une sonnerie de secours.
+5. Préparer, sans les appliquer, les trois points « soumis à décision » de `docs/rapports/2026-12-codex-corrections.md`.
