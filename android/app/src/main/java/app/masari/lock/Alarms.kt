@@ -150,5 +150,9 @@ class AlarmReceiver : BroadcastReceiver() {
 }
 
 class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) { Alarms.scheduleAll(c); Watchdog.check(c) }
+    override fun onReceive(c: Context, i: Intent) {
+        val action = i.action
+        Store.clockCheck(c, timeChanged = action == Intent.ACTION_TIME_CHANGED || action == Intent.ACTION_TIMEZONE_CHANGED)
+        if (action == Intent.ACTION_BOOT_COMPLETED) { Alarms.scheduleAll(c); Watchdog.check(c) }
+    }
 }

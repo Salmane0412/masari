@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -37,7 +38,7 @@ class BlockerService : AccessibilityService() {
     private val screenOff = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) {
             // écran éteint : on arrête de compter le temps d'usage (sinon la nuit entière serait comptée)
-            account(System.currentTimeMillis()); fgPkg = ""; fgSince = 0L
+            account(SystemClock.elapsedRealtime()); fgPkg = ""; fgSince = 0L
             budgetCheck?.let { main.removeCallbacks(it) }
         }
     }
@@ -88,7 +89,7 @@ class BlockerService : AccessibilityService() {
             if (pkg != packageName && pkg !in alwaysAllowed && pkg !in launchers && pkg !in cfg.allowed) {
                 val why = when {
                     pkg in cfg.banned -> "banned"
-                    Policy.nightNow(cfg) -> "night"
+                    Policy.nightNow(this, cfg) -> "night"
                     cfg.budgets[pkg]?.let { it * 60L - Policy.usedSec(this, pkg) <= 0 } == true -> "budget"
                     !Store.unlocked(this) && (cfg.blockAll || pkg in cfg.until) -> "until"
                     else -> null
@@ -98,19 +99,19 @@ class BlockerService : AccessibilityService() {
             }
             return
         }
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (pkg == packageName || pkg in alwaysAllowed || pkg in launchers) { if (pkg != fgPkg) { account(now); fgPkg = pkg }; return }
         if (pkg != fgPkg) { account(now); fgPkg = pkg }
 
         if (pkg in cfg.banned) { Events.add(this, "banned"); Partner.send(this, "محاولة فتح تطبيق محظور", label(pkg), "banned", 3, 60); block("banned"); return }
         if (pkg in cfg.allowed) return
-        if (Policy.nightNow(cfg)) { block("night", pkg); return }
+        if (Policy.nightNow(this, cfg)) { block("night", pkg); return }
         val budget = cfg.budgets[pkg]
         if (budget != null) {
             val left = budget * 60L - Policy.usedSec(this, pkg)
             if (left <= 0) { block("budget", pkg); return }
             budgetCheck?.let { main.removeCallbacks(it) }   // un seul minuteur à la fois (avant : un par événement)
-            val r = Runnable { if (fgPkg == pkg) { account(System.currentTimeMillis()); if (budget * 60L - Policy.usedSec(this, pkg) <= 0) block("budget", pkg) } }
+            val r = Runnable { if (fgPkg == pkg) { account(SystemClock.elapsedRealtime()); if (budget * 60L - Policy.usedSec(this, pkg) <= 0) block("budget", pkg) } }
             budgetCheck = r; main.postDelayed(r, left * 1000 + 500)
             return
         }
@@ -129,7 +130,7 @@ class BlockerService : AccessibilityService() {
     }
 
     private fun block(reason: String, pkg: String = "") {
-        val now = System.currentTimeMillis()
+        val now = SystemClock.elapsedRealtime()
         if (now - lastBlock < 1200) return
         lastBlock = now
         account(now); fgPkg = ""

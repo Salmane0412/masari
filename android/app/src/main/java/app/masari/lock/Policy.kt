@@ -1,9 +1,12 @@
 package app.masari.lock
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Règles de blocage. Principe: tout ce qui RENFORCE s'applique tout de suite;
@@ -70,10 +73,11 @@ object Policy {
     }
 
     /** Vrai si on est dans la fenêtre de nuit (qui peut passer minuit). */
-    fun nightNow(c: Cfg): Boolean {
-        if (nightLen(c) == 0) return false
-        val t = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
-        return minuteOffset(c.nightFrom, t) < nightLen(c)
+    fun nightNow(c: Context, cfg: Cfg): Boolean {
+        val length = nightLen(cfg)
+        if (length == 0) return false
+        fun contains(t: LocalTime) = minuteOffset(cfg.nightFrom, t.hour * 60 + t.minute) < length
+        return Store.nightClockProtects(c, ::contains) || contains(LocalTime.now())
     }
 
     /** La version la plus stricte des deux : ce qui peut s'appliquer sans délai. */
@@ -91,47 +95,97 @@ object Policy {
     }
 
     /** Retourne "applied", "pending" ou "bad-code". */
-    fun request(c: Context, nw: Cfg, partnerCode: String?): String {
+    fun request(c: Context, nw: Cfg, partnerCode: String?): String = synchronized(Store) {
+        Store.clockCheck(c)
         val cur = current(c)
         val strong = strengthen(cur, nw)
         val free = Store.setupWindow(c) || Store.disableAllowed(c)
         val nightPreserved = coversNight(cur, nw)
-        if (strong == nw || (free && nightPreserved)) { save(c, nw); p(c).edit().remove("pending").apply(); return "applied" }
+        if (strong == nw || (free && nightPreserved)) { save(c, nw); p(c).edit().remove("pending").apply(); return@synchronized "applied" }
         if (!partnerCode.isNullOrBlank()) {
-            if (Codes.verifyPartner(c, partnerCode)) { save(c, nw); p(c).edit().remove("pending").apply(); Partner.send(c, "تخفيف القيود", "أُدخل رمزك لتخفيف قواعد الحجب.", "partner-ok"); return "applied" }
-            return "bad-code"
+            if (Codes.verifyPartner(c, partnerCode)) { save(c, nw); p(c).edit().remove("pending").apply(); Partner.send(c, "تخفيف القيود", "أُدخل رمزك لتخفيف قواعد الحجب.", "partner-ok"); return@synchronized "applied" }
+            return@synchronized "bad-code"
         }
         save(c, strong)
-        val at = System.currentTimeMillis() + 24L * 3600_000L
-        p(c).edit().putString("pending", JSONObject().put("cfg", toJson(nw)).put("at", at).toString()).apply()
+        val pending = JSONObject().put("cfg", toJson(nw)).put("elapsedAt", SystemClock.elapsedRealtime() + Store.WAIT)
+        p(c).edit().putString("pending", pending.toString()).apply()
         Partner.send(c, "طلب تخفيف القيود", "طلب تخفيف قواعد الحجب، يُطبَّق بعد 24 ساعة إن لم يُلغَ.", "weaken")
         Events.add(c, "weaken")
-        return "pending"
+        "pending"
     }
-    fun pendingAt(c: Context): Long = try { JSONObject(p(c).getString("pending", "{}")!!).optLong("at", 0L) } catch (e: Exception) { 0L }
-    fun cancelPending(c: Context) { p(c).edit().remove("pending").apply() }
-    fun checkPending(c: Context) {
-        val s = p(c).getString("pending", null) ?: return
-        try { val o = JSONObject(s); if (System.currentTimeMillis() >= o.optLong("at")) { save(c, fromJson(o.getJSONObject("cfg"))); p(c).edit().remove("pending").apply() } } catch (e: Exception) { p(c).edit().remove("pending").apply() }
+
+    fun pendingAt(c: Context): Long = synchronized(Store) {
+        Store.clockCheck(c)
+        val item = pending(c) ?: return@synchronized 0L
+        val now = SystemClock.elapsedRealtime()
+        System.currentTimeMillis() + (deadline(c, item, now) - now).coerceAtLeast(0L)
+    }
+
+    fun cancelPending(c: Context) = synchronized(Store) { p(c).edit().remove("pending").apply() }
+
+    fun checkPending(c: Context): Unit = synchronized(Store) {
+        Store.clockCheck(c)
+        val item = pending(c) ?: return@synchronized
+        val now = SystemClock.elapsedRealtime()
+        if (now >= deadline(c, item, now)) {
+            save(c, fromJson(item.getJSONObject("cfg")))
+            cancelPending(c)
+        }
+    }
+
+    private fun pending(c: Context): JSONObject? {
+        val raw = p(c).getString("pending", null) ?: return null
+        return try {
+            JSONObject(raw).also { it.getJSONObject("cfg") }
+        } catch (_: org.json.JSONException) {
+            p(c).edit().remove("pending").apply()
+            null
+        }
+    }
+
+    private fun deadline(c: Context, item: JSONObject, now: Long): Long {
+        val at = item.optLong("elapsedAt", -1L)
+        if (at >= 0L) return at
+        val newAt = now + Store.WAIT
+        p(c).edit().putString("pending", item.removeWallDeadline(newAt).toString()).apply()
+        return newAt
+    }
+
+    private fun JSONObject.removeWallDeadline(at: Long): JSONObject {
+        remove("at")
+        return put("elapsedAt", at)
+    }
+
+    internal fun restartPending(c: Context, edit: SharedPreferences.Editor, now: Long) {
+        val item = pending(c) ?: return
+        edit.putString("pending", item.removeWallDeadline(now + Store.WAIT).toString())
     }
 
     /* ---------- budget de temps par application ---------- */
-    private fun ukey() = "usage_" + LocalDate.now()
-    fun usedSec(c: Context, pkg: String): Long = try { JSONObject(p(c).getString(ukey(), "{}")!!).optLong(pkg, 0L) } catch (e: Exception) { 0L }
-    fun addUsage(c: Context, pkg: String, sec: Long) {
-        if (sec == 0L) return
-        val o = try { JSONObject(p(c).getString(ukey(), "{}")!!) } catch (e: Exception) { JSONObject() }
+    fun usedSec(c: Context, pkg: String): Long = usageToday(c).optLong(pkg, 0L)
+    fun addUsage(c: Context, pkg: String, sec: Long) = synchronized(Store) {
+        if (sec == 0L) return@synchronized
+        Store.clockCheck(c)
+        val key = Store.usageKey(c)
+        val o = usage(c, key)
         o.put(pkg, o.optLong(pkg, 0L) + sec)
-        p(c).edit().putString(ukey(), o.toString()).apply()
+        p(c).edit().putString(key, o.toString()).apply()
     }
     /** Horloge touchée : tout ce qui a un budget est considéré comme épuisé pour la date courante. */
-    fun exhaustBudgets(c: Context) {
+    internal fun exhaustBudgets(c: Context, edit: SharedPreferences.Editor, key: String) {
         val cfg = current(c); if (cfg.budgets.isEmpty()) return
-        val o = usageToday(c)
+        val o = usage(c, key)
         for ((k, m) in cfg.budgets) o.put(k, maxOf(o.optLong(k, 0L), m * 60L))
-        p(c).edit().putString(ukey(), o.toString()).apply()
+        edit.putString(key, o.toString())
     }
-    fun usageToday(c: Context): JSONObject = try { JSONObject(p(c).getString(ukey(), "{}")!!) } catch (e: Exception) { JSONObject() }
+
+    private fun usage(c: Context, key: String): JSONObject =
+        try { JSONObject(p(c).getString(key, "{}")!!) } catch (_: org.json.JSONException) { JSONObject() }
+
+    fun usageToday(c: Context): JSONObject = synchronized(Store) {
+        Store.clockCheck(c)
+        usage(c, Store.usageKey(c))
+    }
 }
 
 /** Journal du jour (pour le rapport au partenaire). */

@@ -1,7 +1,12 @@
 package app.masari.lock
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 object Store {
     private fun p(c: Context) = c.getSharedPreferences("masari", Context.MODE_PRIVATE)
@@ -42,72 +47,189 @@ object Store {
     fun partnerSecret(c: Context): String = p(c).getString("partnerSecret", null) ?: (if (mode(c) == "partner") secret(c) else "")
     fun setPartnerSecret(c: Context, s: String) { p(c).edit().putString("partnerSecret", s.trim()).apply() }
     // Passage de 10 minutes vers les réglages protégés, accordé par le code du partenaire
-    fun settingsPass(c: Context): Boolean = p(c).getLong("settingsPass", 0L) > System.currentTimeMillis()
-    fun setSettingsPass(c: Context) { p(c).edit().putLong("settingsPass", System.currentTimeMillis() + 10 * 60_000L).apply() }
+    fun settingsPass(c: Context): Boolean = passActive(c, "settingsPassElapsed")
+    fun setSettingsPass(c: Context) = setPass(c, "settingsPassElapsed", 10 * 60_000L)
     // وقت إضافي ذاتي (٥ دقائق) لتطبيق ذي ميزانية: الأول فورًا، ثم الانتظار يتضاعف ساعة بعد ساعة، وبحدّ ٣ في اليوم
-    fun extraCount(c: Context): Int = if (p(c).getString("exDay", "") == today()) p(c).getInt("exN", 0) else 0
-    fun extraWaitMs(c: Context): Long {
+    fun extraCount(c: Context): Int {
+        clockCheck(c)
+        if (clockGuardActive(c)) return 3
+        return if (p(c).getString("exDay", "") == today()) p(c).getInt("exN", 0) else 0
+    }
+    @Synchronized fun extraWaitMs(c: Context): Long {
         val n = extraCount(c); if (n == 0) return 0L
-        return maxOf(0L, p(c).getLong("exAt", 0L) + n * 3600_000L - System.currentTimeMillis())
+        val now = SystemClock.elapsedRealtime()
+        val prefs = p(c)
+        if (clockGuardActive(c)) return prefs.getLong("cwHoldUntil", now) - now
+        val start = prefs.getLong("exAtElapsed", -1L)
+        if (start >= 0L) return maxOf(0L, start + n * 3600_000L - now)
+        prefs.edit().putLong("exAtElapsed", now).apply()
+        return n * 3600_000L
     }
     fun extraLeft(c: Context): Int = 3 - extraCount(c)
-    fun recordExtra(c: Context) { p(c).edit().putString("exDay", today()).putInt("exN", extraCount(c) + 1).putLong("exAt", System.currentTimeMillis()).apply() }
-    fun dayDoneToday(c: Context): Boolean = p(c).getString("dayDone", "") == today()
-    fun setDayDone(c: Context) { p(c).edit().putString("dayDone", today()).putString("unlocked", today()).apply() }
-    fun unlocked(c: Context): Boolean = p(c).getString("unlocked", "") == today() || emergencyActive(c)
-    fun emergencyActive(c: Context): Boolean = p(c).getLong("emergencyUntil", 0L) > System.currentTimeMillis()
-    fun setEmergency(c: Context) { p(c).edit().putLong("emergencyUntil", System.currentTimeMillis() + 30 * 60_000L).apply() }
-    fun setUnlocked(c: Context) { p(c).edit().putString("unlocked", today()).apply() }
+    @Synchronized fun recordExtra(c: Context) {
+        val count = extraCount(c)
+        p(c).edit().putString("exDay", today()).putInt("exN", count + 1)
+            .putLong("exAtElapsed", SystemClock.elapsedRealtime()).apply()
+    }
+    fun dayDoneToday(c: Context): Boolean = grantedToday(c, "dayDone")
+    @Synchronized fun setDayDone(c: Context) {
+        clockCheck(c)
+        val day = today()
+        p(c).edit().putString("dayDone", day).putString("unlocked", day).apply()
+    }
+    fun unlocked(c: Context): Boolean = grantedToday(c, "unlocked") || emergencyActive(c)
+    fun emergencyActive(c: Context): Boolean = passActive(c, "emergencyElapsed")
+    fun setEmergency(c: Context) = setPass(c, "emergencyElapsed", WINDOW)
+    @Synchronized fun setUnlocked(c: Context) {
+        clockCheck(c)
+        p(c).edit().putString("unlocked", today()).apply()
+    }
+
+    @Synchronized private fun grantedToday(c: Context, key: String): Boolean {
+        clockCheck(c)
+        val prefs = p(c)
+        val granted = prefs.getString(key, null) ?: return false
+        if (granted == today()) return true
+        prefs.edit().remove(key).apply()
+        return false
+    }
+
+    @Synchronized private fun passActive(c: Context, key: String): Boolean {
+        clockCheck(c)
+        return p(c).getLong(key, 0L) > SystemClock.elapsedRealtime()
+    }
+
+    @Synchronized private fun setPass(c: Context, key: String, duration: Long) {
+        clockCheck(c)
+        p(c).edit().putLong(key, SystemClock.elapsedRealtime() + duration).apply()
+    }
 
     // طلب إلغاء الحماية: انتظار 24 ساعة ثم نافذة 30 دقيقة
-    fun disableReq(c: Context): Long = p(c).getLong("disableReq", 0L)
-    fun setDisableReq(c: Context, t: Long) { p(c).edit().putLong("disableReq", t).apply() }
-    private const val WAIT = 24L * 3600_000L
+    fun disableReq(c: Context): Long {
+        clockCheck(c)
+        return p(c).getLong("disableReq", 0L)
+    }
+    @Synchronized fun requestDisable(c: Context) {
+        clockCheck(c)
+        p(c).edit().putLong("disableReq", System.currentTimeMillis())
+            .putLong("disableReadyElapsed", SystemClock.elapsedRealtime() + WAIT).apply()
+    }
+    @Synchronized fun setDisableReq(c: Context, t: Long) {
+        clockCheck(c)
+        val edit = p(c).edit()
+        if (t == 0L) edit.remove("disableReq").remove("disableReadyElapsed")
+        else edit.putLong("disableReq", t).putLong("disableReadyElapsed",
+            SystemClock.elapsedRealtime() + WAIT - maxOf(0L, System.currentTimeMillis() - t))
+        edit.apply()
+    }
+    internal const val WAIT = 24L * 3600_000L
     private const val WINDOW = 30L * 60_000L
     // نافذة إعداد: ٣٠ دقيقة بعد أول فتح لمساري بعد التثبيت، حتى تُنهي الإعداد دون عوائق
     fun firstRun(c: Context): Long = p(c).getLong("firstRun", 0L)
-    fun markFirstRun(c: Context) { if (firstRun(c) == 0L) p(c).edit().putLong("firstRun", System.currentTimeMillis()).apply() }
-    fun setupWindow(c: Context): Boolean { val f = firstRun(c); return f != 0L && System.currentTimeMillis() - f < 30 * 60_000L }
-    fun disableAllowed(c: Context): Boolean {
-        if (setupWindow(c)) return true
-        val r = disableReq(c); if (r == 0L) return false
-        val e = System.currentTimeMillis() - r
-        if (e > WAIT + WINDOW) { setDisableReq(c, 0L); return false }
-        return e >= WAIT
+    @Synchronized fun markFirstRun(c: Context) {
+        clockCheck(c)
+        if (firstRun(c) == 0L) p(c).edit().putLong("firstRun", System.currentTimeMillis())
+            .putLong("setupElapsed", SystemClock.elapsedRealtime() + WINDOW).apply()
     }
-    fun disableRemainingMs(c: Context): Long {
-        val r = disableReq(c); if (r == 0L) return -1L
-        return maxOf(0L, WAIT - (System.currentTimeMillis() - r))
+    fun setupWindow(c: Context): Boolean = passActive(c, "setupElapsed")
+    @Synchronized fun disableAllowed(c: Context): Boolean {
+        if (setupWindow(c)) return true
+        val remaining = remainingDisable(c) ?: return false
+        if (remaining < -WINDOW) { setDisableReq(c, 0L); return false }
+        return remaining <= 0L
+    }
+    @Synchronized fun disableRemainingMs(c: Context): Long = remainingDisable(c)?.coerceAtLeast(0L) ?: -1L
+
+    private fun remainingDisable(c: Context): Long? {
+        if (disableReq(c) == 0L) return null
+        val prefs = p(c)
+        val now = SystemClock.elapsedRealtime()
+        val deadline = prefs.getLong("disableReadyElapsed", Long.MIN_VALUE)
+        if (deadline != Long.MIN_VALUE) return deadline - now
+        prefs.edit().putLong("disableReadyElapsed", now + WAIT).apply()
+        return WAIT
     }
 
     // حماية من التخمين
     fun failCount(c: Context): Int = p(c).getInt("fails", 0)
-    fun lockedUntil(c: Context): Long = p(c).getLong("lockedUntil", 0L)
-    fun recordFail(c: Context) {
+    @Synchronized fun lockRemainingMs(c: Context): Long {
+        clockCheck(c)
+        val prefs = p(c)
+        val now = SystemClock.elapsedRealtime()
+        if (prefs.getLong("lockedUntil", 0L) > 0L) {
+            prefs.edit().remove("lockedUntil").putLong("lockElapsed", now + 5 * 60_000L).apply()
+        }
+        return (prefs.getLong("lockElapsed", 0L) - now).coerceAtLeast(0L)
+    }
+    @Synchronized fun recordFail(c: Context) {
+        clockCheck(c)
         val n = failCount(c) + 1
         val e = p(c).edit().putInt("fails", n)
-        if (n >= 5) { e.putLong("lockedUntil", System.currentTimeMillis() + 5 * 60_000L).putInt("fails", 0) }
+        if (n >= 5) { e.putLong("lockElapsed", SystemClock.elapsedRealtime() + 5 * 60_000L).putInt("fails", 0) }
         e.apply()
     }
-    fun clearFails(c: Context) { p(c).edit().putInt("fails", 0).putLong("lockedUntil", 0L).apply() }
+    fun clearFails(c: Context) { p(c).edit().putInt("fails", 0).remove("lockedUntil").remove("lockElapsed").apply() }
 
-    /**
-     * Garde-fou contre le changement de l'heure du téléphone (qui permettrait de sauter l'attente de 24 h
-     * ou de remettre à zéro les budgets de temps). On compare l'horloge murale à l'horloge monotone (elapsedRealtime),
-     * que l'utilisateur ne peut pas modifier. Un écart de plus de 10 min = horloge touchée :
-     * budgets du jour épuisés, attente de 24 h relancée, partenaire prévenu. Ne s'assouplit jamais.
-     */
-    fun clockCheck(c: Context) {
-        val wall = System.currentTimeMillis(); val el = android.os.SystemClock.elapsedRealtime()
-        val aw = p(c).getLong("cwWall", 0L); val ae = p(c).getLong("cwEl", 0L)
-        if (aw == 0L || el < ae) { p(c).edit().putLong("cwWall", wall).putLong("cwEl", el).apply(); return }   // premier passage ou redémarrage
-        val drift = (wall - aw) - (el - ae)
-        if (Math.abs(drift) > 10 * 60_000L) {
-            Events.add(c, "clock")
-            Policy.exhaustBudgets(c)
-            if (disableReq(c) != 0L) setDisableReq(c, wall)
-            Partner.send(c, "تغيير ساعة الهاتف", "غُيّرت ساعة الهاتف (حوالي ${Math.abs(drift) / 60000} دقيقة). استُنفدت ميزانيات اليوم وأُعيد الانتظار.", "clock", 4, 30)
-            p(c).edit().putLong("cwWall", wall).putLong("cwEl", el).apply()
-        } else if (el - ae > 60_000L) p(c).edit().putLong("cwWall", wall).putLong("cwEl", el).apply()
+    private var bootCount: Int? = null
+
+    /** L'ancre reste fixe entre deux incidents pour détecter aussi les petits écarts cumulés. */
+    @Synchronized fun clockCheck(c: Context, timeChanged: Boolean = false) {
+        val prefs = p(c)
+        val wall = System.currentTimeMillis()
+        val el = SystemClock.elapsedRealtime()
+        val zone = ZoneId.systemDefault().id
+        val boot = bootCount ?: Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, -1).also { bootCount = it }
+        val aw = prefs.getLong("cwWall", Long.MIN_VALUE)
+        val ae = prefs.getLong("cwEl", 0L)
+        val oldZone = prefs.getString("cwZone", null)
+        val oldBoot = prefs.getInt("cwBoot", -1)
+        val hasAnchor = aw != Long.MIN_VALUE
+        val rebooted = hasAnchor && (el < ae || (oldBoot >= 0 && boot >= 0 && oldBoot != boot))
+        val drifted = hasAnchor && Math.abs((wall - aw) - (el - ae)) > 2_000L
+        val changed = timeChanged || rebooted || drifted || (oldZone != null && oldZone != zone)
+        if (!changed && hasAnchor && oldZone != null) return
+
+        val edit = prefs.edit().putLong("cwWall", wall).putLong("cwEl", el).putString("cwZone", zone).putInt("cwBoot", boot)
+        if (!changed) { edit.apply(); return }
+
+        if (hasAnchor && !rebooted && oldZone != null && !clockGuardActive(c)) {
+            edit.putString("cwNightZone", oldZone).putLong("cwNightWall", aw + el - ae).putLong("cwNightEl", el)
+        } else if (rebooted || oldZone == null || drifted || oldZone != zone) {
+            edit.remove("cwNightZone")
+        }
+        val budgetKey = "usage_" + today()
+        edit.putLong("cwHoldUntil", el + WAIT).putString("cwBudgetKey", budgetKey)
+            .remove("dayDone").remove("unlocked").remove("setupElapsed").remove("settingsPassElapsed").remove("emergencyElapsed")
+            .remove("settingsPass").remove("emergencyUntil").remove("adminOpenUntil")
+            .remove("exDay").remove("exN").remove("exAt").remove("exAtElapsed")
+        if (prefs.getLong("disableReq", 0L) != 0L) {
+            edit.putLong("disableReq", wall).putLong("disableReadyElapsed", el + WAIT)
+        }
+        if (rebooted && prefs.getLong("lockElapsed", 0L) > ae) edit.putLong("lockElapsed", el + 5 * 60_000L)
+        val lastAlert = prefs.getLong("cwAlertElapsed", -1L)
+        val notifyPartner = rebooted || lastAlert < 0L || el - lastAlert >= WINDOW
+        if (notifyPartner) edit.putLong("cwAlertElapsed", el)
+        Policy.restartPending(c, edit, el)
+        Policy.exhaustBudgets(c, edit, budgetKey)
+        edit.apply()
+        Events.add(c, "clock")
+        if (notifyPartner) Partner.send(c, "تغيير وقت الهاتف", "تغيّر وقت الهاتف أو منطقته الزمنية، أو أُعيد تشغيله. أُغلقت الاستثناءات وأُعيد الانتظار.", "clock", 4)
+    }
+
+    private fun clockGuardActive(c: Context) = SystemClock.elapsedRealtime() < p(c).getLong("cwHoldUntil", 0L)
+
+    fun usageKey(c: Context): String {
+        if (clockGuardActive(c)) p(c).getString("cwBudgetKey", null)?.let { return it }
+        return "usage_" + today()
+    }
+
+    /** En cas d'incident, conserve aussi la nuit selon l'heure précédente pendant 24 h. */
+    @Synchronized fun nightClockProtects(c: Context, inNight: (LocalTime) -> Boolean): Boolean {
+        clockCheck(c)
+        if (!clockGuardActive(c)) return false
+        val prefs = p(c)
+        val oldZone = prefs.getString("cwNightZone", null) ?: return true
+        val oldNow = prefs.getLong("cwNightWall", 0L) + SystemClock.elapsedRealtime() - prefs.getLong("cwNightEl", 0L)
+        return inNight(Instant.ofEpochMilli(oldNow).atZone(ZoneId.of(oldZone)).toLocalTime())
     }
 }
