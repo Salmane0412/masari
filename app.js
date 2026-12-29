@@ -189,11 +189,14 @@ const TJ_AR = ['غنّة', 'إدغام بغنّة', 'إدغام بلا غنّة'
 const TJ_SAMPLE = ['نّ', 'نْ', 'نْ', 'تْ', 'لْ', 'مْ', 'نْ', 'مْ', 'نْ', 'ا', 'ي', 'ء', 'ء', 'آ', 'دْ', 'ٱ', 'ل', 'ا', 'ط'];
 /* الألوان على طريقة مصحف التجويد (دار المعرفة): أخضر = غنّة (إدغام بغنّة، إخفاء، إقلاب)؛ رمادي = ما لا يُلفظ (إدغام بلا غنّة، لام شمسية…)؛ أحمر غامق = مدّ لازم ٦؛ أحمر وردي = مدّ واجب ٤–٥؛ أحمر برتقالي = مدّ جائز ٢/٤/٦؛ كمّوني = مدّ حركتان؛ أزرق غامق = تفخيم؛ أزرق فاتح = قلقلة */
 const TJ_DEF = ['#2f9e44', '#2f9e44', '#868e96', '#868e96', '#868e96', '#2f9e44', '#2f9e44', '#2f9e44', '#2f9e44', '#d98a3d', '#e8590c', '#d6336c', '#d6336c', '#8b1538', '#2fa4e7', '#adb5bd', '#adb5bd', '#adb5bd', '#1c4e80'];
-const tjColor = i => (S.settings.tjCol && S.settings.tjCol[i]) || TJ_DEF[i];
+const TJ_DARK = ['#51c46b', '#51c46b', '#a3adb5', '#a3adb5', '#a3adb5', '#51c46b', '#51c46b', '#51c46b', '#51c46b', '#d98a3d', '#ff7a33', '#ff78a6', '#ff78a6', '#ff5c5c', '#2fa4e7', '#adb5bd', '#adb5bd', '#adb5bd', '#8ea6ff']; // المعاني نفسها، أفتح على الخلفية الداكنة
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; };
+const tjColor = i => (S.settings.tjCol && S.settings.tjCol[i]) || (isDark() ? TJ_DARK : TJ_DEF)[i];
 const tjOn = i => !(S.settings.tjOff && S.settings.tjOff[i]);
 function applyTj() {
   let st = document.getElementById('tjcss'); if (!st) { st = document.createElement('style'); st.id = 'tjcss'; document.head.appendChild(st); }
-  st.textContent = TJ.rules.map((r, i) => `.tj-${i}{color:${(S.settings.tjOn !== false && tjOn(i)) ? tjColor(i) : 'inherit'}}`).join('');
+  const css = (P, pre) => TJ.rules.map((r, i) => `${pre}.tj-${i}{color:${(S.settings.tjOn !== false && tjOn(i)) ? (S.settings.tjCol && S.settings.tjCol[i]) || P[i] : 'inherit'}}`).join('');
+  st.textContent = css(TJ_DEF, '') + css(TJ_DARK, ':root[data-theme="dark"] ') + `@media (prefers-color-scheme:dark){${css(TJ_DARK, ':root:not([data-theme="light"]) ')}}`;
 }
 const _tjc = {};
 function tjCls(g) {
@@ -344,7 +347,7 @@ views.books = () => {
 views.book = id => {
   const b = S.books.find(x => x.id === id); if (!b) return '<p>الكتاب غير موجود.</p>';
   const done = b.portions.filter(p => p.s === 'mem').length, word = b.kind === 'matn' ? 'محفوظة' : 'مقروءة';
-  return `<div class="sess-h"><a class="btn sm" href="#/books">→</a><div class="tt"><b>${esc(b.title)}</b><span class="sub">${done}/${b.portions.length} أجزاء ${word} · ينتهي في ${fmtD(b.end)}</span></div></div>
+  return `<div class="sess-h"><a class="btn sm back" aria-label="رجوع" href="#/books">→</a><div class="tt"><b>${esc(b.title)}</b><span class="sub">${done}/${b.portions.length} أجزاء ${word} · ينتهي في ${fmtD(b.end)}</span></div></div>
   <div class="bar"><i style="width:${100 * done / b.portions.length}%"></i></div>
   <div class="rows">${b.portions.map((p, j) => `<button class="row" data-act="open" data-kind="b" data-id="${b.id}:${j}" data-mode="${p.s === 'mem' ? 'rev' : 'new'}"><span class="main"><span class="t lat" dir="auto" style="font-weight:400;font-size:16px">${esc((p.lines[0] || '').slice(0, 70))}</span><span class="m">الجزء ${j + 1} · ${LBL[p.s] || p.s}${p.due ? ' · المراجعة القادمة ' + fmtD(p.due) : ''}${p.note ? ' · ملاحظة' : ''}</span></span><span class="pill ${p.s}">${p.s === 'mem' ? '✓' : '·'}</span></button>`).join('')}</div>
   <div style="height:16px"></div><button class="btn warn block" data-act="book-del" data-id="${b.id}">حذف هذا الكتاب</button>`;
@@ -424,7 +427,7 @@ views.session = (kind, id, mode) => {
   const qtools = kind === 'q' ? `
   <div id="fol-ctl" class="btns" style="margin:0 0 10px"><button class="btn" id="aud-btn" data-act="listen">▶ استماع</button><button class="btn" data-act="exam">🎓 اختبار حفظ بصوت القارئ</button><button class="btn pri" id="fol-btn" data-act="follow">🎙 تلاوة بمتابعة مباشرة</button><button class="btn" data-hz="start">🧭 حفظ متدرّج</button><button class="btn sm" data-act="tj-legend">مفتاح الألوان</button><button class="btn sm" data-act="fol-diag">📋 سجل التشخيص</button></div>
   <div id="fol-status" class="sub" role="status"></div><div id="rec-out"></div><div id="hz-panel"></div>` : '';
-  return `<div class="sess-h"><button class="btn sm" data-act="back" aria-label="رجوع">→</button><div class="tt"><b class="${kind === 'q' ? 'ar' : ''}" style="font-size:${kind === 'q' ? 20 : 17}px">${esc(it.title)}</b><span class="sub">${it.sub}${st.weak ? ' · ضعيف' : ''}</span></div></div>
+  return `<div class="sess-h"><button class="btn sm back" data-act="back" aria-label="رجوع">→</button><div class="tt"><b class="${kind === 'q' ? 'ar' : ''}" style="font-size:${kind === 'q' ? 20 : 17}px">${esc(it.title)}</b><span class="sub">${it.sub}${st.weak ? ' · ضعيف' : ''}</span></div></div>
   <div class="tools"><span class="seg" role="group" aria-label="إخفاء الكلمات">${[0, 30, 60, 100].map(l => `<button data-act="level" data-l="${l}" aria-pressed="${sessState.level === l}">${l === 0 ? 'النص' : l + '%'}</button>`).join('')}</span><button class="btn sm" data-act="showall">إظهار الكل</button><span class="lbl">إخفاء الكلمات: المس الكلمة لإظهارها</span></div>
   ${qtools}
   ${(() => { if (kind !== 'q') return ''; const u = UI[+id]; let n = 0; for (let g = u.a; g <= u.b; g++) if (errScore(g) > 0) n++; return n ? `<div class="note">في هذا المقطع ${n} آية تتعثّر فيها، وهي مسطّرة بخط متعرّج. أخفِ النص بنسبة ٦٠% فأكثر لتختبر نفسك فيها.</div>` : ''; })()}
@@ -1028,7 +1031,7 @@ views.quiz = () => {
     <div class="btns" style="margin-top:12px">${wrong.length ? '<button class="btn pri" data-act="quiz-start" data-scope="weak" data-n="10">أعد الاختبار في أخطائي</button>' : ''}<a class="btn" href="#/tests" style="text-decoration:none">رجوع</a></div>`;
   }
   const q = quiz.qs[quiz.i], ans = quiz.ans;
-  return `<div class="sess-h"><a class="btn sm" href="#/tests">→</a><div class="tt"><b>السؤال ${quiz.i + 1} / ${quiz.qs.length}</b><span class="sub">${esc(SCOPE_L[quiz.scope])} · الصحيح: ${quiz.score}</span></div></div>
+  return `<div class="sess-h"><a class="btn sm back" aria-label="رجوع" href="#/tests">→</a><div class="tt"><b>السؤال ${quiz.i + 1} / ${quiz.qs.length}</b><span class="sub">${esc(SCOPE_L[quiz.scope])} · الصحيح: ${quiz.score}</span></div></div>
   <div class="bar"><i style="width:${100 * quiz.i / quiz.qs.length}%"></i></div>
   ${ans === undefined ? `<div class="tbar"><i style="animation-duration:${S.settings.quizSec || 20}s"></i></div>` : ''}
   <div class="sub" style="margin:10px 0 6px">${q.ask}</div>
@@ -1136,7 +1139,7 @@ views.more = () => {
   const G2 = [
     ['العبادة', [['salat', '🕌', 'الصلاة والأذكار', 'المواقيت والأذان والسنن وأذكار الصباح والمساء والقبلة']]],
     ['التنظيم', [['tasks', '✓', 'المهام', 'اليوم والقادمة والمشاريع، بإدخال سريع'], ['tgbot', '✉', 'مساعد تيليغرام', 'ملخّص ما فاتك وردود تلقائية «اتصل بي» (إعدادات)'], ['fin', '€', 'المال والزكاة', 'الميزانية والمصاريف والأهداف والديون وحاسبة الزكاة']]],
-    ['العادات والجسم', [['reco', '♡', 'التعافي', 'عدّاد، تسجيل يومي، وزر الرغبة'], ['gym', '🏋', 'التمارين', 'روتين وجلسة موجَّهة وأرقام قياسية'], ['health', '♥', 'الصحة والتغذية', 'السعرات والبروتين والوزن'], ['focus', '◔', 'وضع التركيز', 'جلسات بلا تشتيت']]],
+    ['العادات والجسم', [['reco', '♡', 'التعافي', 'عدّاد، تسجيل يومي، وزر الرغبة'], ['gym', '🏋', 'التمارين', 'روتين وجلسة موجَّهة وأرقام قياسية'], ['health', '♥', 'الصحة والتغذية', 'السعرات والبروتين والوزن'], ['daily', '☾', 'السجل اليومي', 'النوم والطاقة وملاحظة اليوم'], ['focus', '◔', 'وضع التركيز', 'جلسات بلا تشتيت']]],
     ['التعلّم', [['mushaf', '📖', 'المصحف', 'قراءة حرّة بالصفحات، بحث بالكلمة أو بصوتك، وعدّاد ما قرأتَ'], ['tests', '✓', 'الاختبارات', 'QCM من محفوظك'], ['stats', '↗', 'التقدّم', 'الإحصاءات والتوقعات'], ['study', '📚', 'الدروس', 'ملخص وأسئلة من درسك، مراجعة بالتباعد'], ['career', '💼', 'المهنة والتقنية', 'نشرة أسبوعية وأدوات المحلل والذكاء الاصطناعي'], ['faidas', '✎', 'دفتر الفوائد', 'سجّل وصنّف واطبع']]],
     ['النظام', [['pin', '🔐', 'رمز الدخول', 'قفل مساري برمز سري على هذا الجهاز'], ['phone', '📱', 'الهاتف والحجب', 'القواعد والشريك والأذونات والتذكيرات'], ['code', '🔑', 'رمز اليوم', 'يُفتح بعد إنهاء الحفظ والاختبار'], ['ideas', '💡', 'صندوق الأفكار', 'اكتب فكرتك قبل أن تنساها + سجلّ التشخيص'], ['guide', '؟', 'الدليل', 'ما في مساري وما سيأتي'], ['settings', '⚙', 'الإعدادات', 'التواريخ والألوان والمزامنة']]],
   ];
@@ -1159,7 +1162,7 @@ async function loadPacks() {
   const box = document.getElementById('packs'); if (!box) return;
   try {
     const r = await fetch('library/index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; const idx = await r.json();
-    box.innerHTML = idx.map(p => { const has = S.books.some(b => b.src === p.id); return `<div class="row"><span class="main"><span class="t lat" style="font-size:17px">${esc(p.title)}</span><span class="m">${esc(p.author)} · ${p.parts} جزءًا · المصدر: ${esc(p.source)}</span>${p.note ? `<span class="m" style="color:var(--rel)">${esc(p.note)}</span>` : ''}</span><button class="btn sm ${has ? '' : 'pri'}" data-act="pack-add" data-id="${p.id}" data-file="${p.file}" ${has ? 'disabled' : ''}>${has ? 'مضاف' : 'أضِف'}</button></div>`; }).join('') || '<div class="empty">لا حزم بعد.</div>';
+    box.innerHTML = idx.map(p => { const has = S.books.some(b => b.src === p.id); return `<div class="row"><span class="main"><span class="t lat" style="font-size:17px">${esc(p.title)}</span><span class="m">${esc(p.author)} · ${p.parts} جزءًا · المصدر: ${esc(p.source)}</span>${p.note ? `<span class="m" style="color:color-mix(in srgb,var(--rel) 55%,var(--ink))">${esc(p.note)}</span>` : ''}</span><button class="btn sm ${has ? '' : 'pri'}" data-act="pack-add" data-id="${p.id}" data-file="${p.file}" ${has ? 'disabled' : ''}>${has ? 'مضاف' : 'أضِف'}</button></div>`; }).join('') || '<div class="empty">لا حزم بعد.</div>';
   } catch (e) { box.innerHTML = '<div class="empty">المكتبة تحتاج اتصالًا بالإنترنت (لا تعمل من ملف محلي).</div>'; }
 }
 async function packAdd(id, file) {
@@ -1339,7 +1342,7 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
-const tabOf = n => ({ weak: 'today', sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+const tabOf = n => ({ weak: 'today', daily: 'more', sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
 // عنوان غير معروف (رابط قديم أو خطأ في الكتابة): رسالة واضحة بدل فتح «اليوم» بصمت
 const known = (name, a, b) => name === 's' ? (a === 'q' ? !!UI[b] : a === 'b' && S.books.some(x => b && b.startsWith(x.id + ':') && x.portions[+b.split(':')[1]])) : Object.prototype.hasOwnProperty.call(views, name) && name !== 'session';
 const unknownHtml = () => `<div class="hero-title">الصفحة غير موجودة</div><div class="sub">هذا الرابط لا يقابل أي صفحة في مساري. بياناتك لم تتغيّر.</div><div class="btns" style="margin-top:14px"><a class="btn pri" href="#/today">اليوم</a><a class="btn" href="#/more" style="color:inherit;text-decoration:none">كل الصفحات</a></div>`;
@@ -1355,7 +1358,7 @@ function route() {
   const top = $('#top'), view = $('#view'), tabs = $('#tabs');
   const ok = known(name, a, b), inSess = name === 's' && ok;
   const mainTab = ['today','plan','map','library','more'].includes(name) || h === '';
-  top.innerHTML = (!inSess && !mainTab ? `<button class="btn sm" data-act="back" aria-label="رجوع" style="margin-inline-end:10px">→</button>` : '') + `<span class="brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span class="ar">مساري</span></span><span class="date">${fmtD(todayStr(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
+  top.innerHTML = (!inSess && !mainTab ? `<button class="btn sm back" data-act="back" aria-label="رجوع" style="margin-inline-end:10px">→</button>` : '') + `<span class="brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span class="ar">مساري</span></span><span class="date">${fmtD(todayStr(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
   if (!inSess) { if (fol.on) followStop(); stopAudio(); }
   tabs.innerHTML = `<div class="in">${TABS.map(([k, g, l]) => `<a href="#/${k}" ${tabOf(name) === k ? 'aria-current="page"' : ''}><b>${window.ic ? ic(k) : g}</b>${l}</a>`).join('')}</div>`;
   if (inSess) { sessState.key = `${a}:${b}`; if (sessState.lastKey !== sessState.key) { sessState.reps = 0; sessState.level = 0; sessState.rev = {}; sessState.lastKey = sessState.key; } view.innerHTML = views.session(a, b, c); }

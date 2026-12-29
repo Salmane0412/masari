@@ -43,7 +43,7 @@
     ${TOOLS.map(([h, a]) => `<h3 class="sub" style="margin:10px 0 4px">${h}</h3><div class="rows">${a.map(([n, u, m]) => `<a class="row" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="main"><span class="t lat" style="font-size:16px">${n}</span><span class="m">${m}</span></span></a>`).join('')}</div>`).join('')}
     ${NOTES.map(([h, a]) => `<h2>${h}</h2><div class="note ar" dir="rtl"><ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
     <h2>أهدافي المهنية</h2>
-    <div class="rows">${c.goals.map((g, i) => `<div class="row"><span class="main"><span class="t" style="${g.d ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(g.t)}</span></span><button class="btn sm" data-cr="tick" data-i="${i}">${g.d ? '↩' : '✓'}</button><button class="btn sm" data-cr="rm" data-i="${i}">×</button></div>`).join('')}</div>
+    <div class="rows">${c.goals.map((g, i) => `<div class="row"><span class="main"><span class="t" style="${g.d ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(g.t)}</span></span><button class="btn sm" data-cr="tick" data-i="${i}" aria-label="${g.d ? 'إعادة فتح الهدف' : 'أُنجز الهدف'}: ${esc(g.t)}">${g.d ? '↩' : '✓'}</button><button class="btn sm" data-cr="rm" data-i="${i}" aria-label="حذف الهدف: ${esc(g.t)}">×</button></div>`).join('')}</div>
     <div class="btns" style="margin-top:8px"><input type="text" id="cr-goal" placeholder="هدف جديد (شهادة، مشروع، تعلّم…)" style="flex:1"><button class="btn pri" data-cr="add">إضافة</button></div>`;
   };
 

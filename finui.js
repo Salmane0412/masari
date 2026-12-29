@@ -86,7 +86,7 @@
     const sum = L.reduce((s, x) => s + (x.kind === 'in' ? x.amt : x.kind === 'out' ? -x.amt : 0), 0);
     const cats = [...new Set(D.tx.map(x => x.cat).filter(Boolean))];
     return head('العمليات', `${ymLabel(ym)} · ${L.length} عملية · الصافي ${money(sum, 1)}`) + `
-      <div class="mswitch wide"><button class="btn sm" data-fn="ym" data-n="-1">›</button><b>${ymLabel(ym)}</b><button class="btn sm" data-fn="ym" data-n="1">‹</button></div>
+      <div class="mswitch wide"><button class="btn sm" data-fn="ym" data-n="-1" aria-label="الشهر السابق">›</button><b>${ymLabel(ym)}</b><button class="btn sm" data-fn="ym" data-n="1" aria-label="الشهر التالي">‹</button></div>
       <div class="two"><select id="fn-fcat"><option value="">كل الفئات</option>${cats.map(c => opt(c, c, fCat)).join('')}</select><select id="fn-facc"><option value="">كل الحسابات</option>${D.accounts.map(a => opt(a.id, a.name, fAcc)).join('')}</select></div>
       <input type="text" id="fn-q" placeholder="بحث في الوصف أو الفئة" value="${esc(q)}" style="margin:8px 0">
       <button class="btn pri block" data-fn="tx-new" data-k="out">+ عملية جديدة</button>

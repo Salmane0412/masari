@@ -49,7 +49,7 @@ function syncForget(fresh) { gh.base = ''; gh.pend = ''; if (fresh) gh.last = 0;
 // لا نبدّل البيانات تحت يد المستخدم: تلاوة، اختبار، ورقة مفتوحة، كتابة
 function syncBusy() {
   const a = document.activeElement, h = location.hash;
-  return !$('#sheet').hidden || fol.on || foc.on || (quiz && !quiz.done) || /^#\/(s|gymsess|quiz|focus)(\/|$)/.test(h) || !!(a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  return !$('#sheet').hidden || fol.on || foc.on || (quiz && !quiz.done) || /^#\/(s|gymsess|quiz|focus|daily)(\/|$)/.test(h) || !!(a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 }
 function syncShow() { applyTj(); route(); }
 
