@@ -75,12 +75,12 @@
 
   function bundle(state, separator = ';') {
     return [
-      ['جلسات-التمرين.csv', gym(state?.gym, separator)],
-      ['الوزن.csv', weights(state?.health, separator)],
-      ['عمليات-المالية.csv', finances(state?.fin, separator)],
-      ['التحويلات.csv', finances(state?.fin, separator, true)],
-      ['المهام.csv', tasks(state?.tasks, separator)],
-      ['تقدم-البرنامج.csv', progress(state?.prog, separator)],
+      ['masari-sport.csv', gym(state?.gym, separator)],
+      ['masari-poids.csv', weights(state?.health, separator)],
+      ['masari-finances.csv', finances(state?.fin, separator)],
+      ['masari-virements.csv', finances(state?.fin, separator, true)],
+      ['masari-taches.csv', tasks(state?.tasks, separator)],
+      ['masari-programme.csv', progress(state?.prog, separator)],
     ].filter(([, text]) => text !== null).map(([name, text]) => ({ name, type: 'text/csv;charset=utf-8', text }));
   }
 

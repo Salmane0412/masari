@@ -47,6 +47,11 @@ assert.deepEqual(FIN.parseCSV(X.finances(F)), [
 const files = X.bundle(data);
 assert.equal(files.length, 6);
 assert.equal(new Set(files.map(f => f.name)).size, 6);
+assert.deepEqual(files.map(f => f.name), [
+  'masari-sport.csv', 'masari-poids.csv', 'masari-finances.csv',
+  'masari-virements.csv', 'masari-taches.csv', 'masari-programme.csv',
+]);
+assert.ok(files.every(f => /^[A-Za-z0-9._-]+$/.test(f.name)));
 assert.ok(files.every(f => f.text.startsWith('\uFEFF') && f.type === 'text/csv;charset=utf-8'));
 assert.ok(files.some(f => f.text.includes('تحويل تجريبي')));
 assert.ok(files.some(f => f.text.includes('حفظ إضافي بالعدد')));
