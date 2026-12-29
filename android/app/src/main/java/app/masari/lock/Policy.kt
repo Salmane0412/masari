@@ -103,7 +103,7 @@ object Policy {
         val nightPreserved = coversNight(cur, nw)
         if (strong == nw || (free && nightPreserved)) { save(c, nw); p(c).edit().remove("pending").apply(); return@synchronized "applied" }
         if (!partnerCode.isNullOrBlank()) {
-            if (Codes.verifyPartner(c, partnerCode)) { save(c, nw); p(c).edit().remove("pending").apply(); Partner.send(c, "تخفيف القيود", "أُدخل رمزك لتخفيف قواعد الحجب.", "partner-ok"); return@synchronized "applied" }
+            if (Codes.verifyPartnerLimited(c, partnerCode)) { save(c, nw); p(c).edit().remove("pending").apply(); Partner.send(c, "تخفيف القيود", "أُدخل رمزك لتخفيف قواعد الحجب.", "partner-ok"); return@synchronized "applied" }
             return@synchronized "bad-code"
         }
         save(c, strong)

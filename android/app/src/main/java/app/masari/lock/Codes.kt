@@ -54,5 +54,12 @@ object Codes {
         val now = System.currentTimeMillis() / 30000L
         return (-3L..3L).any { totp(sec, now + it) == input.trim() }
     }
+    /** Comme verifyPartner, avec la même limite d'essais que l'écran de blocage : 5 erreurs, puis 5 minutes d'attente. */
+    fun verifyPartnerLimited(c: Context, input: String): Boolean {
+        if (Store.lockRemainingMs(c) > 0) return false
+        val ok = verifyPartner(c, input)
+        if (ok) Store.clearFails(c) else Store.recordFail(c)
+        return ok
+    }
     fun verify(c: Context, input: String): Boolean = verifySelf(c, input) || verifyPartner(c, input)
 }

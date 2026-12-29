@@ -80,7 +80,7 @@
 
     <h2>الشريك (زوجتك)</h2>
     ${st.partner ? `<div class="card"><b>✅ مربوط</b><div class="sub">رمزها يفتح التطبيقات أو يخفّف القواعد فورًا، وتصلها التنبيهات عبر تطبيق ntfy على الموضوع:</div><div class="codebox" dir="ltr">${esc(st.topic || '')}</div>
-      <div class="btns"><button class="btn" data-ph="test">إرسال تنبيه تجريبي</button>${st.setupWindow ? '<button class="btn warn" data-ph="pair" data-force="1">إعادة الربط</button>' : ''}</div></div>`
+      <div class="btns"><button class="btn" data-ph="test">إرسال تنبيه تجريبي</button>${st.setupWindow ? '<button class="btn warn" data-ph="pair" data-force="1">إعادة الربط</button>' : N().partnerRepair ? '<button class="btn warn" data-ph="repair">إعادة الربط (برمز الشريك الحالي)</button>' : ''}</div></div>`
       : `<div class="card"><p class="sub">تحصل زوجتك على: رمز متجدد كل 30 ثانية في تطبيق المصادقة (لفتح الحجب أو تخفيفه)، وتنبيهات فورية (طلب تخفيف، رسالة طويلة، محاولة حذف، تطبيق محظور) وتقرير كل مساء 22:00.</p><button class="btn pri" data-ph="pair">ربط شريكي الآن</button></div>`}
     <div id="ph-pair"></div>`;
   };
@@ -136,6 +136,8 @@
         break;
       }
       case 'cancel': N().cancelPending(); rer(); toast('أُلغي التعديل المنتظر'); break;
+      case 'repair': { const code = prompt('أدخل رمز شريكك الحالي. بعد ذلك يتوقف المفتاح القديم، فأعطه هاتفك فورًا ليسجّل المفتاح الجديد:'); if (!code) return;
+        const o = J(N().partnerRepair(code), {}); if (!o.secret) return toast('رمز الشريك غير صحيح، أو محاولات كثيرة: انتظر 5 دقائق'); rer(); $('#ph-pair').innerHTML = pairHtml(o); $('#ph-pair').scrollIntoView({ behavior: 'smooth' }); break; }
       case 'pair': { const o = J(N().partnerPair(!!b.dataset.force), {}); if (o.error) return toast('الشريك مربوط مسبقًا'); rer(); $('#ph-pair').innerHTML = pairHtml(o); $('#ph-pair').scrollIntoView({ behavior: 'smooth' }); break; }
       case 'waadd': { const i = $('#ph-waallow'); if (i) { const cur = i.value.split(/[,،]/).map(x => x.trim()).filter(Boolean); if (!cur.includes(b.dataset.n)) cur.push(b.dataset.n); i.value = cur.join('، '); b.remove(); toast('أُضيف؛ اضغط حفظ لتطبيقه'); } break; }
       case 'test': N().partnerTest(); toast('أُرسل التنبيه التجريبي'); break;

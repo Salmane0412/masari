@@ -96,6 +96,15 @@ class NativeBridge(private val act: MainActivity) {
     @JavascriptInterface fun partnerPair(force: Boolean): String {
         val free = Store.setupWindow(c) || Store.disableAllowed(c)
         if (Store.partnerSecret(c).isNotEmpty() && !(force && free)) return JSONObject().put("error", "already").toString()
+        return newPair(force)
+    }
+    /** Nouveau jumelage avec l'accord du partenaire : son code actuel est exigé, et l'ancien sujet est prévenu avant d'être remplacé. */
+    @JavascriptInterface fun partnerRepair(code: String): String {
+        if (!Codes.verifyPartnerLimited(c, code)) return JSONObject().put("error", "bad-code").toString()
+        Partner.send(c, "إعادة الربط", "استُعمل رمزك لإعادة ربط الشريك. المفتاح القديم وهذا الموضوع لم يعودا يعملان.", "repair")
+        return newPair(true)
+    }
+    private fun newPair(force: Boolean): String {
         val sec = Codes.randomSecret(); Store.setPartnerSecret(c, sec)
         val topic = if (force) { Partner.clearTopic(c); Partner.ensureTopic(c) } else Partner.ensureTopic(c)
         val uri = "otpauth://totp/Masari:Salmane?secret=$sec&issuer=Masari&period=30&digits=6"
@@ -120,7 +129,7 @@ class NativeBridge(private val act: MainActivity) {
         val guarded = active && what in setOf("accessibility", "notif", "exact", "battery", "dnd")
         if (guarded && !(Store.setupWindow(c) || Store.disableAllowed(c))) {
             if (code.isNullOrBlank()) return "need-code"
-            if (!Codes.verifyPartner(c, code)) return "bad-code"
+            if (!Codes.verifyPartnerLimited(c, code)) return "bad-code"
             Store.setSettingsPass(c); Partner.send(c, "فتح الإعدادات", "استُعمل رمزك لفتح إعدادات الهاتف 10 دقائق.", "pass", 3)
         }
         act.runOnUiThread {
