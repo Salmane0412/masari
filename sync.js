@@ -31,13 +31,10 @@ const SDB = (() => {
   };
 })();
 
-/* صندوق الأفكار محفوظ خارج S: نضمّه إلى ما يُزامَن */
-const IKEY = 'masari.ideas';
-function syncFull() { const o = { ...S }; try { const a = JSON.parse(localStorage.getItem(IKEY)); if (Array.isArray(a)) o.ideas = a; } catch (e) { } return o; }
+function syncFull() { if (window.IDEAS) IDEAS.list(); return { ...S }; } // list() تنقل الأفكار القديمة إلى S إن وُجدت
 function syncAdopt(st) { // يحلّ st محلّ S (يُستدعى حين لا تكون الواجهة مشغولة)
   const o = { ...st }; delete o._sync;
-  if (Array.isArray(o.ideas)) { try { localStorage.setItem(IKEY, JSON.stringify(o.ideas)); } catch (e) { } }
-  delete o.ideas; const at = o.updatedAt; S = o; ensure(); if (at) S.updatedAt = at;
+  const at = o.updatedAt; S = o; ensure(); if (at) S.updatedAt = at;
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('التخزين ممتلئ أو محجوب: صدّر نسخة احتياطية.'); return false; }
   return true;
 }
