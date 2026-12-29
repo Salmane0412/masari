@@ -1,0 +1,54 @@
+/* مساري — الشاشات الكبيرة. الهاتف (أقل من 760 بكسل) لا يتأثر بهذا الملف، ما عدا شاشة الحائط. */
+@media (min-width:760px){
+  #app{max-width:860px}
+  #tabs .in{max-width:760px}
+  #sheet{align-items:center}
+  #sheet .panel{border-radius:16px;max-height:84dvh}
+  .tiles{grid-template-columns:repeat(3,1fr)}
+  .kpis{gap:16px}
+}
+/* حاسوب أو تابلت بالعرض: القوائم على الجانب بدل الأسفل */
+@media (min-width:1040px) and (min-height:521px){
+  #app{max-width:none;margin:0;padding-bottom:0;padding-inline-start:216px}
+  #top,#view{width:100%;max-width:960px;margin-inline:auto}
+  #view{padding-bottom:48px}
+  #tabs{top:0;bottom:0;left:auto;right:0;width:216px;border-top:0;border-inline-end:1px solid var(--line);padding:76px 12px 16px;justify-content:flex-start;align-items:flex-start}
+  #tabs .in{flex-direction:column;gap:4px;max-width:none}
+  #tabs a{flex:none;flex-direction:row;gap:10px;padding:10px 12px;border-radius:12px;font-size:15px;text-align:start}
+  #tabs a:hover{background:var(--sunk)}
+  #tabs a[aria-current=page]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  #tabs a b{width:26px;height:26px}
+  #tabs a[aria-current=page] b{background:none}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .row:hover,.trow:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+  #toast{bottom:32px}
+  body.inquiz #app{padding-inline-start:0}
+}
+@media print{#app{padding:0!important}}
+
+/* شاشة الحائط */
+.iswall #top,.iswall #tabs{display:none}
+.iswall #app{max-width:none;padding:0}
+.iswall #view{max-width:none;padding:clamp(16px,3vw,48px)}
+.wall{display:flex;flex-direction:column;gap:clamp(16px,3vh,36px);min-height:calc(100dvh - 2*clamp(16px,3vw,48px))}
+.wl-head{display:flex;align-items:center;gap:clamp(16px,4vw,64px);flex-wrap:wrap}
+.wl-clock{font-size:clamp(64px,13vw,190px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+.wl-date{font-size:clamp(18px,2.4vw,34px);line-height:1.5;color:var(--mute)}
+.wl-next{margin-inline-start:auto;display:flex;flex-direction:column;font-size:clamp(16px,1.9vw,26px);color:var(--mute)}
+.wl-next b{font-size:clamp(26px,3.6vw,54px);color:var(--accent);line-height:1.25}
+.wl-salat{display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--line)}
+.wl-salat div{padding:clamp(10px,2vh,22px) 4px;text-align:center;font-size:clamp(14px,1.8vw,24px);color:var(--mute)}
+.wl-salat b{display:block;font-size:clamp(18px,2.8vw,42px);color:var(--ink);font-variant-numeric:tabular-nums}
+.wl-salat .on,.wl-salat .on b{color:var(--accent)}
+.wl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,40px);flex:1}
+.wl-card h2{font-size:clamp(16px,1.8vw,24px);margin:0 0 8px;color:var(--mute)}
+.wl-main{font-size:clamp(28px,4.2vw,64px);line-height:1.6}
+.wl-note,.wl-card li{font-size:clamp(17px,2vw,30px);line-height:1.6}.wl-note{color:var(--mute)}
+.wl-card ul{margin:0;padding-inline-start:1.1em}
+.wl-set{color:var(--mute);font-size:14px}.wl-set summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.wl-set a.btn{color:inherit;text-decoration:none}
+@media (orientation:portrait) and (min-width:600px){
+  .iswall .wl-clock{font-size:20vw}.wl-next{margin-inline-start:0}.wl-next b{font-size:6vw}.wl-date,.wl-next{font-size:3.2vw}
+  .wl-salat{font-size:2.6vw}.wl-salat div{font-size:2.6vw;padding-block:2.5vh}.wl-salat b{font-size:4.2vw}
+  .wl-cards{grid-template-columns:1fr;align-content:start}.wl-main{font-size:6.5vw}.wl-note,.wl-card li{font-size:3.4vw}
+}
