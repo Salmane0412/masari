@@ -14,13 +14,14 @@
     const s = st(), w = D(), log = w.log[todayStr()] || {};
     if (s.end) return `<div class="card wird"><b>أتممتَ البرنامج. بارك الله فيك.</b><div class="btns"><button class="btn" data-wd="pos">غيّر موضعي</button><a class="btn" href="#/mushaf" data-wd="free">المصحف</a></div></div>`;
     const note = s.kind === 'rev' ? 'الجمعة: استدراك وتثبيت' : s.kind === 'tath' ? 'السبت: ' + esc(s.sat || 'تثبيت أو اختبار') : '';
-    const head = !s.known ? 'مقرر البرنامج اليوم' : s.ahead ? 'أتممتَ المقرر. التالي إن شئت' : 'وردك الآن';
+    const head = !s.known ? 'مقرر البرنامج اليوم' : s.ahead ? 'أتممتَ مقرر اليوم. زيادة إن شئت' : 'وردك الآن';
     const showNew = s.known || s.kind === 'mem';
     return `<div class="card wird">
       ${note ? `<div class="sub">${note}</div>` : ''}
       ${showNew ? line('', head, s.day.n) : ''}
       ${s.known ? `<button class="btn pri block" data-wd="done">أتممتُ هذا المقطع ✓</button>` : `<button class="btn pri block" data-wd="pos">أين وصلتُ في البرنامج؟</button>`}
-      ${s.known && s.late ? `<div class="sub">متأخر بـ${s.late === 1 ? 'يوم حفظ واحد' : s.late === 2 ? 'يومَي حفظ' : ' ' + s.late + (s.late > 10 ? ' يوم حفظ' : ' أيام حفظ')}${s.kind === 'mem' && s.dueDay.n ? ` · مقرر اليوم: ${txt(s.dueDay.n)}` : ''}</div>` : ''}
+      ${s.known && s.late && s.kind === 'mem' && s.dueDay.n ? `<div class="sub">في البرنامج اليوم: ${txt(s.dueDay.n)}</div>` : ''}
+      ${log.n ? `<div class="sub">أنجزتَ اليوم: ${log.n === 1 ? 'مقطعًا واحدًا' : log.n === 2 ? 'مقطعين' : log.n + (log.n > 10 ? ' مقطعًا' : ' مقاطع')} ✓ · زد إن شئت</div>` : ''}
       ${showNew ? line('c', 'مراجعة قريبة', s.day.c, log.c) + line('f', 'مراجعة بعيدة', s.day.f, log.f) : ''}
       <div class="btns"><a class="btn" href="#/mushaf" data-wd="free">📖 المصحف</a>${s.known ? '<button class="btn" data-wd="pos">غيّر موضعي</button>' : ''}</div></div>`;
   };
