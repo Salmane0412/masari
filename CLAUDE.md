@@ -14,6 +14,7 @@ Application personnelle universelle (Coran/hifz, suivi de récitation, santé, s
 - PWA en JS vanilla : `index.html`, `app.js` (état `S` dans `localStorage` clé `masari.v1`, routeur par hash, `views.*`, `route()`), modules `*ui.js` par fonctionnalité.
 - `sw.js` : réseau d'abord ; incrémenter `V` à chaque changement et lister tout nouveau fichier dans `SHELL`.
 - `ideas.js` : journal de diagnostic (`DIAG`, `localStorage masari.diag`) et boîte à idées.
+- `wird.js` / `wirdui.js` : programme en plages de versets (deux rythmes), carte « اليوم », position de l'utilisateur et ouverture du Mushaf ; affichage seulement, sans effet sur `dayState` (condition d'ouverture du téléphone).
 - `locate.js` : localisation dans tout le Coran, branchée dans `app.js` (`followLocate`, appelée par le suivi de récitation).
 - `waqf.js` : signes de waqf extraits de Tanzil Uthmani 1.1 (tanzil.net, CC BY 3.0), indexés par aya et par mot de `data.js`.
 - Android (`android/`, paquet `app.masari.lock`), une classe par fichier sauf mention :
