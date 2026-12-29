@@ -12,7 +12,9 @@ Application personnelle universelle (Coran/hifz, suivi de récitation, santé, s
 
 ## Architecture
 - PWA en JS vanilla : `index.html`, `app.js` (état `S` dans `localStorage` clé `masari.v1`, routeur par hash, `views.*`, `route()`), modules `*ui.js` par fonctionnalité.
-- `sw.js` : réseau d'abord ; incrémenter `V` à chaque changement et lister tout nouveau fichier dans `SHELL`.
+- `sw.js` : cache d'abord, une version entière à la fois ; incrémenter `V` à chaque changement et lister tout nouveau fichier dans `SHELL`. `update.js` applique la mise à jour à un moment calme ; un `V` oublié est rattrapé en 6 h environ. `veille/` et `library/` restent réseau d'abord.
+- `tajweed.js` se charge après l'affichage (`tjLoad`) ; `fonts/` contient les polices ; `wide.js` met les pages en deux colonnes à partir de 1240 px, `wide.css` règle les écrans d'au moins 760 px.
+- `weak.js` + `weakui.js` (`#/weak`) : séance courte de révision ; `exporter.js` : tables CSV, bouton dans les paramètres.
 - `ideas.js` : journal de diagnostic (`DIAG`, `localStorage masari.diag`) et boîte à idées.
 - `wird.js` / `wirdui.js` : programme en plages de versets (deux rythmes), carte « اليوم », position de l'utilisateur et ouverture du Mushaf ; affichage seulement, sans effet sur `dayState` (condition d'ouverture du téléphone).
 - `locate.js` : prototype de localisation dans tout le Coran (non branché à l'interface).

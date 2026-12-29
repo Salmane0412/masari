@@ -1,5 +1,10 @@
 'use strict';
 /* Masari — suivi personnel de mémorisation et d'étude. Données stockées localement (localStorage). */
+// Passage à cette version : une ancienne index.html encore en cache ne charge pas les nouveaux fichiers. On la redemande une fois, à une adresse neuve.
+if (typeof WEAK === 'undefined' && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
+  let vu = true; try { vu = !!sessionStorage.getItem('masari.idx'); sessionStorage.setItem('masari.idx', '1'); } catch (e) { }
+  if (!vu) { location.replace(location.pathname + '?maj=' + Date.now() + location.hash); throw new Error('index.html ancienne : rechargement'); }
+}
 const Q = window.QDATA;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -63,6 +68,9 @@ function seedUnits(t) {
 }
 function ensure() { S.errors = S.errors || {}; S.mread = S.mread || {}; S.mmem = S.mmem || {}; S.mushaf = S.mushaf || { last: 1 }; S.tests = S.tests || []; S.units.forEach(u => { if (u.pri === undefined) u.pri = 0; }); const s = S.settings; if (s.reciter === undefined) s.reciter = 'Alafasy_128kbps'; if (s.arep === undefined) s.arep = 1; if (s.tjOn === undefined) s.tjOn = true; s.tjCol = s.tjCol || {}; s.tjOff = s.tjOff || {};
   S.health = S.health || { sex: 'm', age: '', h: '', w: '', gw: '', act: 1.375, pace: 0.5, weights: [], done: {} }; S.focus = S.focus || {}; S.faidas = S.faidas || []; S.fcats = S.fcats || ['عقيدة وتوحيد', 'تفسير وعلوم القرآن', 'حديث وعلومه', 'فقه وأصوله', 'سيرة وتاريخ', 'لغة وأدب', 'تزكية وسلوك', 'فوائد منوعة']; if (S.health.seeded === 1 && S.health.gw === '100') { S.health.gw = ''; S.health.seeded = 2; } if (!S.prog || S.prog.v !== 2) { S.prog = window.PROG.blank('2026-11-08', '2027-02-08'); S.settings.start = '2026-11-08'; S.settings.end = '2027-02-07'; } if (!S.health.seeded) S.health.seeded = 1; S.lock = S.lock || { mode: 'self', secret: randB32() }; if (!S.settings.quizSec) S.settings.quizSec = 20;
+  // تاريخ واحد للنهاية: S.prog.end (أول يوم بعد الموعد). settings.end نسخة تابعة له، للأجهزة ذات الإصدار القديم.
+  if (S.prog.end === '2027-02-08' && /^\d{4}-\d\d-\d\d$/.test(s.end || '') && s.end !== '2027-02-07') S.prog.end = addDays(s.end, 1); // موعد غيّرتَه قديمًا من الإعدادات
+  s.end = addDays(S.prog.end, -1);
   if (s.base === undefined) s.base = S.units.filter(u => u.s !== 'mem').length;
   if (!S.pv) { S.pv = 1; NEW_ORDER.forEach(c => { for (let i = 0; i < NQ; i++) if (S.units[i].s === 'none' && overlapsCh(i, c)) S.units[i].pri = 1; }); } }
 function load() {
@@ -121,7 +129,12 @@ async function ghPull(quiet) {
   } catch (e) { ghStatus('فشل: ' + e.message); }
 }
 let ghTimer; function ghSchedule() { if (!ghReady() || !gh.auto) return; clearTimeout(ghTimer); ghTimer = setTimeout(() => ghPush(false), 5000); }
-
+// لا نعيد التحميل ولا نعيد ترتيب الصفحة تحت يد المستخدم: تلاوة، اختبار، ورقة مفتوحة، كتابة (update.js و wide.js)
+let csvFiles = [];
+function syncBusy() {
+  const a = document.activeElement, h = location.hash;
+  return !$('#sheet').hidden || fol.on || foc.on || (quiz && !quiz.done) || /^#\/(s|gymsess|quiz|focus)(\/|$)/.test(h) || !!(a && a.closest && a.closest('#view') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
 
 /* ---------- révision espacée ---------- */
 const LADDER = [1, 3, 7, 14, 30, 60, 120];
@@ -144,8 +157,8 @@ const logCount = L => L ? L.new.length + L.rev.length + L.bnew.length + L.brev.l
 
 /* ---------- journal d'erreurs (par verset) ---------- */
 const errScore = g => { const e = S.errors[g]; return e ? e.n - 2 * (e.ok || 0) : 0; };
-function noteError(g, k = 1) { const e = S.errors[g] = S.errors[g] || { n: 0, ok: 0, last: null }; e.n += k; e.last = todayStr(); }
-function noteOk(g) { const e = S.errors[g]; if (e) e.ok = (e.ok || 0) + 1; }
+function noteError(g, k = 1) { const e = S.errors[g] = S.errors[g] || { n: 0, ok: 0, last: null }; e.n += k; e.last = todayStr(); e.lastOk = null; }
+function noteOk(g) { const e = S.errors[g]; if (e) { e.ok = (e.ok || 0) + 1; e.lastOk = todayStr(); } }
 const weakAyas = () => Object.keys(S.errors).map(Number).filter(g => errScore(g) > 0).sort((a, b) => errScore(b) - errScore(a) || (S.errors[b].last > S.errors[a].last ? 1 : -1));
 const refOf = g => `${CH[Q.ayas[g][0]].ar} ${toAr(Q.ayas[g][1])}`;
 function commitErrors(i) { // appelé à la fin d'une séance Coran
@@ -167,7 +180,7 @@ const newRank = i => { const k = NEW_ORDER.findIndex(c => overlapsCh(i, c)); ret
 /* ---------- plan du jour ---------- */
 function plan() {
   const t = todayStr(), L = S.log[t] || { new: [], rev: [], bnew: [], brev: [] };
-  const daysLeft = Math.max(1, diffDays(t, S.settings.end) + 1);
+  const daysLeft = Math.max(1, diffDays(t, S.prog.end));
   const keys = [...Array(NQ).keys()];
   const isPri = i => S.units[i].pri && S.units[i].s !== 'mem';
   keys.sort((a, b) => a - b);
@@ -212,7 +225,11 @@ const fmt1 = n => String(Math.round(n * 10) / 10);
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
 const sessState = { level: 0, rev: {} };
 /* ---------- couleurs du tajwid ---------- */
-const TJ = window.TJ; if (TJ.rules.length === 18) TJ.rules.push('tafkhim');
+const TJ = { rules: ['ghunnah', 'idghaam_ghunnah', 'idghaam_no_ghunnah', 'idghaam_mutajanisayn', 'idghaam_mutaqaribayn', 'idghaam_shafawi', 'ikhfa', 'ikhfa_shafawi', 'iqlab', 'madd_2', 'madd_246', 'madd_muttasil', 'madd_munfasil', 'madd_6', 'qalqalah', 'hamzat_wasl', 'lam_shamsiyyah', 'silent', 'tafkhim'], v: null };
+// tajweed.js (0,56 Mo) : chargé au premier texte coloré, ou au repos après l'affichage
+let _tjl = null;
+const tjLoad = () => _tjl || (_tjl = loadScript('tajweed.js').then(() => { TJ.v = window.TJ.v; tjShow(); }, () => { _tjl = null; }));
+function tjShow() { if (!document.querySelector('#view .mushaf, #view .verse')) return; if (!tjShow.want) return; if (fol.on || aud.on || !$('#sheet').hidden || (quiz && !quiz.done)) { setTimeout(tjShow, 1500); return; } tjShow.want = false; route(); }
 const TJ_AR = ['غنّة', 'إدغام بغنّة', 'إدغام بلا غنّة', 'إدغام متجانسين', 'إدغام متقاربين', 'إدغام شفوي', 'إخفاء', 'إخفاء شفوي', 'إقلاب', 'مدّ حركتان (الألف والواو والياء الصغيرة)', 'مدّ جائز ٢ أو ٤ أو ٦ (عارض / لين)', 'مدّ واجب متصل (٤–٥)', 'مدّ واجب منفصل (٤–٥)', 'مدّ لازم ٦ حركات', 'قلقلة', 'همزة وصل', 'لام شمسية', 'حرف لا يُنطق', 'تفخيم (حروف الاستعلاء)'];
 const TJ_SAMPLE = ['نّ', 'نْ', 'نْ', 'تْ', 'لْ', 'مْ', 'نْ', 'مْ', 'نْ', 'ا', 'ي', 'ء', 'ء', 'آ', 'دْ', 'ٱ', 'ل', 'ا', 'ط'];
 /* الألوان على طريقة مصحف التجويد (دار المعرفة): أخضر = غنّة (إدغام بغنّة، إخفاء، إقلاب)؛ رمادي = ما لا يُلفظ (إدغام بلا غنّة، لام شمسية…)؛ أحمر غامق = مدّ لازم ٦؛ أحمر وردي = مدّ واجب ٤–٥؛ أحمر برتقالي = مدّ جائز ٢/٤/٦؛ كمّوني = مدّ حركتان؛ أزرق غامق = تفخيم؛ أزرق فاتح = قلقلة */
@@ -226,6 +243,7 @@ function applyTj() {
 const _tjc = {};
 function tjCls(g) {
   if (_tjc[g]) return _tjc[g];
+  if (!TJ.v) { tjShow.want = true; tjLoad(); return []; }
   const len = Q.ayas[g][2].length, a = new Int8Array(len).fill(-1), v = TJ.v[g];
   for (let k = 0; k < v.length; k += 3) for (let x = v[k + 1]; x < v[k + 2] && x < len; x++) a[x] = v[k];
   // تفخيم: حروف الاستعلاء (خ ص ض غ ط ق ظ) وحركاتها حيث لا حكم آخر عليها
@@ -325,12 +343,12 @@ views.today = () => {
     ${ringHtml(tAll ? dAll / tAll : 1, `${dAll}/${tAll}`, 'مهام اليوم', 120)}
     <div class="sumr"><a href="#/plan" class="sumlink"><b>${c.total}</b>/240 <span class="m">محفوظ في البرنامج</span></a>
       <div class="pbar sm"><i class="po" style="width:${c.official / 2.4}%"></i><i class="pe" style="width:${c.extra / 2.4}%"></i></div>
-      <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : c.needExtra ? `الإضافي المطلوب ${c.perWeek} أسبوعيًا` : 'البرنامج الرسمي يكفي'}</span></div>
+      <span class="m">${c.remaining === 0 ? 'اكتمل الحفظ' : `المتبقي ${c.remaining}`}</span></div>
   </div>
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
   ${bRows ? `<h2>الكتب والمتون</h2><div class="rows">${bRows}</div>` : ''}
-  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
+  ${weak.length ? `<div class="rows"><a class="row" href="#/weak" style="text-decoration:none;color:inherit"><span class="main"><span class="t">جلسة تثبيت الآيات</span><span class="m">حتى خمس آيات من مواضع التثبيت</span></span><span class="go">‹</span></a></div><details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
   <details class="more"><summary>الحفظ بالأرباع · ${P.newList.length}</summary><div class="sub">على هذه القائمة والمراجعات أدناه يُحتسب فتح الهاتف.</div><div class="rows">${doneNew + todayU.map(i => newRow(i, '')).join('') + lateU.map(i => newRow(i, 'استدراك · ')).join('') || `<div class="empty">${dayKindMsg(P)}</div>`}</div></details>
   <details class="more"><summary>المراجعات المستحقة · ${revAll.length}</summary>${testBtn}<div class="rows">${revDone + revAll.join('') || (testBtn ? '' : '<div class="empty">لا مراجعة مستحقة.</div>')}</div></details>
   ${pin}</details>`;
@@ -389,13 +407,13 @@ views.stats = () => {
   const firstDay = Object.keys(S.log).sort()[0]; const span = Math.min(14, Math.max(1, firstDay ? diffDays(firstDay, t) + 1 : 1));
   const rate = newDone / span, remaining = c.none + c.rel + c.prog;
   const proj = rate > 0 ? addDays(t, Math.ceil(remaining / rate)) : null;
-  const need = remaining / Math.max(1, diffDays(t, S.settings.end) + 1);
+  const need = remaining / Math.max(1, diffDays(t, S.prog.end));
   const total = Object.values(S.log).reduce((n, L) => n + logCount(L), 0);
   return `<div class="hero-title">التقدّم</div>
   <div class="kpis"><div class="kpi"><b>${streak}</b><span>أيام متتالية</span></div><div class="kpi"><b>${total}</b><span>جلسات منجزة</span></div><div class="kpi"><b>${Math.round(100 * pagesOf('mem') / 604)}%</b><span>من القرآن محفوظ</span></div></div>
-  <h2>آخر ١٤ أسبوعًا</h2><div class="heat">${cells.join('')}</div>
+  <h2>آخر 14 أسبوعًا</h2><div class="heat">${cells.join('')}</div>
   <h2>الوتيرة</h2>
-  <p style="margin:6px 0">بقي <b>${remaining} ربعًا</b> (≈ ${Math.round(remaining * 604 / 240)} ص) للحفظ. للانتهاء في ${fmtD(S.settings.end)} تحتاج <b>${fmt1(need)} ربع يوميًا</b> (≈ ${fmt1(need * 604 / 240)} ص).</p>
+  <p style="margin:6px 0">بقي <b>${remaining} ربعًا</b> (≈ ${Math.round(remaining * 604 / 240)} ص) للحفظ. للانتهاء قبل ${fmtD(S.prog.end)} تحتاج <b>${fmt1(need)} ربع يوميًا</b> (≈ ${fmt1(need * 604 / 240)} ص).</p>
   <p style="margin:6px 0" class="sub">${proj ? `بوتيرتك في آخر ${span} يومًا (${fmt1(rate)} ربع يوميًا) ستنتهي حوالي ${fmtD(proj, { day: 'numeric', month: 'long', year: 'numeric' })}.` : 'أنجز بعض الجلسات لتظهر لك التوقعات.'}</p>
   <div class="note">كلما تقدّمتَ زاد عدد المراجعات المستحقة. إن كان الحد اليومي للمراجعة منخفضًا تراكمت المراجعات، وإن كان مرتفعًا ضاق وقت الحفظ الجديد. عدّله من الإعدادات.</div>`;
 };
@@ -406,7 +424,7 @@ views.settings = () => {
   const th = (() => { try { return localStorage.getItem('masari.theme') || 'auto'; } catch (e) { return 'auto'; } })();
   return `<div class="hero-title">الإعدادات</div>
   <div class="field"><span>المظهر</span><div class="themeseg" role="group" aria-label="المظهر">${[['auto', 'تلقائي (حسب الهاتف)'], ['dark', '🌙 داكن'], ['light', '☀️ فاتح']].map(([v, l]) => `<button class="btn${th === v ? ' pri' : ''}" data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`).join('')}</div></div>
-  <div class="two"><label class="field"><span>البداية</span><input type="date" id="st-start" value="${s.start}"></label><label class="field"><span>نهاية الهدف</span><input type="date" id="st-end" value="${s.end}"></label></div>
+  <a class="row" href="#/plan" style="text-decoration:none;color:inherit"><span class="main"><span class="t">بداية البرنامج وموعده</span><span class="m">${fmtD(S.prog.start)} – ${fmtD(S.prog.end)} · يُعدَّلان من «الخطة»</span></span><span class="go">‹</span></a>
   <div class="two"><label class="field"><span>أقصى مراجعات يوميًا</span><input type="number" id="st-cap" min="1" max="60" value="${s.reviewCap}"></label><label class="field"><span>عدد التكرار في الجلسة</span><input type="number" id="st-rep" min="1" max="100" value="${s.rep}"></label></div>
   <div class="two"><label class="field"><span>أجزاء الكتب للمراجعة يوميًا</span><input type="number" id="st-bcap" min="0" max="30" value="${s.bookCap}"></label><label class="field"><span>حجم خط المصحف</span><input type="number" id="st-font" min="20" max="56" value="${s.font}"></label></div>
   <div class="two"><label class="field"><span>مهلة كل سؤال في الاختبار (ثوانٍ)</span><input type="number" id="st-qsec" min="5" max="120" value="${s.quizSec || 20}"></label></div>
@@ -434,7 +452,7 @@ views.settings = () => {
   <p class="sub" id="gh-status" role="status">${esc(gh.msg || (ghReady() ? 'جاهز.' : 'غير مضبوط.'))}</p>
   <h2>البيانات</h2>
   <p class="sub">كل شيء محفوظ على هذا الجهاز. صدّر نسخة احتياطية بانتظام، خصوصًا قبل تغيير الهاتف أو مسح المتصفح.</p>
-  <div class="btns"><button class="btn" data-act="export">تصدير</button><label class="btn" style="display:inline-flex;align-items:center">استيراد<input type="file" id="imp" accept="application/json" hidden></label><button class="btn warn" data-act="reset">مسح كل شيء</button></div>
+  <div class="btns"><button class="btn" data-act="export">تصدير</button><button class="btn" data-act="export-csv">جداول Excel (CSV)</button><label class="btn" style="display:inline-flex;align-items:center">استيراد<input type="file" id="imp" accept="application/json" hidden></label><button class="btn warn" data-act="reset">مسح كل شيء</button></div>
   <h2>المصادر</h2>
   <p class="sub">نص القرآن وعلامات الوقف: مشروع تنزيل (tanzil.net) برخصة Creative Commons Attribution 3.0، منقول دون تعديل. فهرس الأحزاب والأرباع والصفحات من بيانات تنزيل عبر مستودع quran-json. علامات التجويد: مشروع cpfair/quran-tajweed (مبنية على نص تنزيل).</p>`;
 };
@@ -495,7 +513,10 @@ views.mushaf = a => {
 function mpGo(p, hl) { p = Math.min(604, Math.max(1, +p || 1)); MP.hl = hl === undefined ? -1 : hl; go('#/mushaf/' + p); }
 function mpAfterRender() {
   if (window.wirdMark) wirdMark();
-  if (MP.hl >= 0) { const el = document.querySelector(`.verse[data-v="${MP.hl}"]`); if (el) { el.classList.add('hl'); setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } MP.hl = -1; }
+  // الآية المطلوبة تبقى مظلَّلة حين تُعاد كتابة الصفحة نفسها (أول تحميل لألوان التجويد)
+  const again = MP.hl < 0 && MP.kept && MP.kept.h === location.hash;
+  if (MP.hl >= 0) { MP.kept = { h: location.hash, g: MP.hl, t: Date.now() }; MP.hl = -1; } else if (!again) MP.kept = null;
+  if (MP.kept) { const el = document.querySelector(`.verse[data-v="${MP.kept.g}"]`); if (el) { el.classList.add('hl'); if (!again || Date.now() - MP.kept.t < 3000) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } }
   if (MP.startG >= 0) { const g = MP.startG; MP.startG = -1; setTimeout(() => { followStart(); if (fol.on) { fol.from = Math.max(0, fol.owner.indexOf(g)); fol.keep = []; folStatus('🎙 اقرأ من ' + refOf(g)); } }, 400); }
 }
 function mpIndex() { if (!MP.idx) MP.idx = Q.ayas.map(a => normAr(a[2]).replace(/\s+/g, ' ')); return MP.idx; }
@@ -576,9 +597,19 @@ function applyTheme() {
 applyTheme();
 function followEval(exp, heard, from, owner, edges) {
   const st = new Array(exp.length); let p = from || 0, miss = 0, started = false, reps = 0; const sims = [];
+  const h0 = [], h1 = []; // موضع أول وآخر كلمة مسموعة طابقت كل كلمة متوقعة
   const run = (k, i) => { let r = 0; while (r < 5 && k + r < exp.length && i + r < heard.length && wcost(exp[k + r], heard[i + r]) <= 0.4) r++; return r; };
+  const BISM = ['بسم', 'الله', 'الرحمن', 'الرحيم'];
+  const ahead = i => Math.max(run(p, i), run(p + 1, i), run(p + 2, i)); // أطول تتابع إلى الأمام، ولو سقطت كلمة أو كلمتان
+  // بسملة بين سورتين داخل جملة واحدة: لا تُحسب من الآيات، إلا إن كانت من النص نفسه (الفاتحة، النمل ٣٠) هنا أو في إعادة قريبة
+  const basmala = i => {
+    if (!BISM.every((w, j) => i + j < heard.length && wcost(w, heard[i + j]) <= 0.4)) return false;
+    for (let k = Math.max(from || 0, p - 12, 0); k < Math.min(exp.length, p + 3); k++) if (run(k, i) >= 4) return false;
+    return true;
+  };
   for (let hi = 0; hi < heard.length; hi++) {
     if (p >= exp.length) break;
+    if (started && basmala(hi)) { hi += BISM.length - 1; miss = 0; continue; }
     const h = heard[hi]; let f = -1, two = 0, join = 0;
     // تكرار الآية: إن عاد القارئ إلى أول آية سبق أن قرأها (أو التي قبلها) نرجع إليها ونمسح أخطاءها، لا نعدّها خطأً
     if (started && owner && hi + 1 < heard.length) {
@@ -586,10 +617,10 @@ function followEval(exp, heard, from, owner, edges) {
       for (let k = Math.min(p, exp.length) - 1; k >= Math.max(from || 0, 0) && k >= 0; k--) {
         if (k !== 0 && owner[k] === owner[k - 1]) continue;           // ليس أول آية
         if (owner[k] < owner[p - 1] - 1) break;                         // أبعد من الآية السابقة
-        if (exp[k].length >= 3 && wcost(exp[k], h) <= 0.4 && k + 1 < exp.length && run(k, hi) > run(p, hi) && wcost(exp[k + 1], heard[hi + 1]) <= 0.4 && !(k === p)) { rs = k; break; }
+        if (exp[k].length >= 3 && wcost(exp[k], h) <= 0.4 && k + 1 < exp.length && run(k, hi) > ahead(hi) && wcost(exp[k + 1], heard[hi + 1]) <= 0.4 && !(k === p)) { rs = k; break; }
       }
       // إعادة جزء من وسط الآية (تكرار أو تداخل في نتائج التعرّف): نرجع إلى بداية الجزء المعاد دون عدّه خطأً
-      if (rs < 0) for (let k = p - 1; k >= Math.max(from || 0, p - 12, 0); k--) { const rk = run(k, hi); if (exp[k].length >= 2 && rk >= 3 && rk > run(p, hi)) { rs = k; break; } }
+      if (rs < 0) for (let k = p - 1; k >= Math.max(from || 0, p - 12, 0); k--) { const rk = run(k, hi); if (exp[k].length >= 2 && rk >= 3 && rk > ahead(hi)) { rs = k; break; } }
       if (rs >= 0 && rs < p) { if (owner && p < exp.length && owner[rs] !== owner[p] && exp.slice(rs, rs + 3).join(' ') === exp.slice(p, p + 3).join(' ')) sims.push({ at: p, back: rs }); for (let k = rs; k < exp.length; k++) st[k] = undefined; p = rs; miss = 0; reps++; }
     }
     // لم تبدأ المطابقة بعد: نختار أطول تتابع متطابق في المقطع كله (يبدأ القارئ من أي موضع) بدل أول كلمة مشابهة
@@ -604,13 +635,14 @@ function followEval(exp, heard, from, owner, edges) {
       }
     }
     for (let d = 0; d < 3 && p + d < exp.length; d++) {
-      if (wcost(exp[p + d], h) <= 0.4) { f = d; break; }
-      if (p + d + 1 < exp.length && wcost(exp[p + d] + exp[p + d + 1], h) <= 0.4) { f = d; join = 1; break; } // كلمتان مدمجتان في كلمة مسموعة
+      const c = wcost(exp[p + d], h), n = d < 2 && p + d + 1 < exp.length ? wcost(exp[p + d + 1], h) : 1;
+      if (c <= 0.4) { if (c > 0 && n === 0 && run(p + d + 1, hi) > run(p + d, hi)) continue; f = d; break; } // مطابقة تامّة للتالية أولى من شبه مطابقة لهذه
+      if (n > 0 && p + d + 1 < exp.length && wcost(exp[p + d] + exp[p + d + 1], h) <= 0.4) { f = d; join = 1; break; } // كلمتان مدمجتان في كلمة مسموعة
       if (hi + 1 < heard.length && wcost(exp[p + d], h + heard[hi + 1]) <= 0.4 && !(p + d + 1 < exp.length && wcost(exp[p + d + 1], heard[hi + 1]) <= 0.4)) { f = d; two = 1; break; } // كلمة مقسومة إلى كلمتين
     }
     if (f >= 0) {
       started = true; // كلمة فاتت التعرّف: لا تُحسب خطأً (التعرّف يُسقط كلمات كثيرة)؛ الخطأ الحقيقي = كلمات مسموعة لا تطابق شيئًا
-      st[p + f] = 'ok'; p += f + 1; if (join) { st[p] = 'ok'; p++; } if (two) hi++; miss = 0;
+      st[p + f] = 'ok'; h0[p + f] = hi; h1[p + f] = hi + two; p += f + 1; if (join) { st[p] = 'ok'; h0[p] = h1[p] = hi; p++; } if (two) hi++; miss = 0;
     } else if (started && (() => { // قفزة: ما سمعناه يطابق موضعًا أبعد (آية سقطت من التعرّف): ننتقل إليه دون عدّ ما قبله خطأً
       let jk = -1, jr = 0; for (let k = p + 3; k < exp.length; k++) { const r = run(k, hi); if (r >= 3 && r > jr) { jr = r; jk = k; if (r >= 4) break; } }
       if (jk < 0) return false; p = jk; miss = 0; hi--; return true; })()) {
@@ -639,8 +671,14 @@ function followEval(exp, heard, from, owner, edges) {
     } // قبل أول كلمة مطابقة (بسملة، استعاذة…) لا خطأ
   }
   // كلمة ساقطة: لم تُسمع وكلمتان قبلها وكلمتان بعدها صحيحة في الآية نفسها، وليست أول الآية → خطأ (سقط)
+  // أما إن وقعت بين جملتين مسموعتين فالتعرّف كثيرًا ما يُسقطها هناك: «للتحقق» لا «خطأ»
+  const junction = (a, b) => { if (edges) for (let i = a; i < b; i++) if (edges.has(i) && edges.has(i + 1)) return true; return false; };
   if (owner) for (let k = Math.max(from || 0, 2); k + 2 < exp.length; k++)
-    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') st[k] = 'bad';
+    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') {
+      // «لا إله إلا»: إن كان المسموع أقرب إلى هذه الكلمة منه إلى التي قبلها، فالساقطة هي التي قبلها، والفجوة قبل المسموع
+      const a = h1[k - 1], shift = wcost(exp[k], heard[a]) < wcost(exp[k - 1], heard[a]) ? 1 : 0;
+      st[k] = junction(a - shift, h0[k + 1]) ? 'chk' : 'bad';
+    }
   return { st, p, reps, sims };
 }
 /* المؤكَّد (نتائج نهائية) يحدّد الأخطاء؛ المؤقّت يُظهر التقدّم فقط ولا يُخطّئ أحدًا */
@@ -648,7 +686,8 @@ function followEvalTwoPass(exp, committed, interim, from, owner, edges) {
   const a = followEval(exp, committed, from, owner, edges);
   if (!interim.length) return a;
   const b = followEval(exp, committed.concat(interim), from, owner, edges), st = a.st.slice();
-  if (b.reps > a.reps) return b; // تكرار يجري الآن
+  // تكرار يجري الآن: نتبع موضعه، لكن علامات الخطأ تبقى للنص المؤكَّد وحده
+  if (b.reps > a.reps) return { ...b, st: Array.from(b.st, (s, k) => s === 'bad' || s === 'chk' ? a.st[k] : s) };
   for (let k = a.p; k < exp.length; k++) if (b.st[k] === 'ok') st[k] = 'ok';
   return { st, p: Math.max(a.p, b.p), reps: a.reps, sims: a.sims };
 }
@@ -865,6 +904,24 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i 
 const sample = (arr, n) => shuffle(arr.slice()).slice(0, Math.max(0, n));
 const clip = (w, n, fromEnd) => fromEnd ? (w.length > n ? '… ' : '') + w.slice(-n).join(' ') : w.slice(0, n).join(' ') + (w.length > n ? ' …' : '');
 const chapterAyas = c => Array.from({ length: CH[c].n }, (_, k) => first[c] + k);
+const quizTextKey = t => normAr(t).replace(/\s+/g, ' ').trim();
+function verseOptions(correct, display, preferred, fallback, preferredLimit, minPreferred = 0) {
+  const answer = display(correct), opts = [{ t: answer, ok: true }];
+  const seen = new Set([quizTextKey(answer)]);
+  const fill = (pool, size) => {
+    for (const g of shuffle(pool.slice())) {
+      if (opts.length === size) break;
+      const t = display(g), key = quizTextKey(t);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      opts.push({ t });
+    }
+  };
+  fill(preferred, preferredLimit + 1);
+  if (opts.length < minPreferred + 1) return null;
+  fill(fallback, 4);
+  return opts.length === 4 ? shuffle(opts) : null;
+}
 function poolFor(scope, h) {
   const out = new Set(), addUnit = i => { for (let g = qStart[i]; g < qStart[i + 1]; g++) out.add(g); };
   if (scope === 'weak') weakAyas().forEach(g => out.add(g));
@@ -880,10 +937,9 @@ function qNext(g) {
   const W = wordsOf(g); if (W.length < 3) return null;
   const nxt = g + 1, same = chapterAyas(c).filter(k => k !== g && k !== nxt);
   const fw = normAr(wordsOf(nxt)[0]), sim = same.filter(k => normAr(wordsOf(k)[0]) === fw);
-  let dis = sample(sim, 2); dis = dis.concat(sample(same.filter(k => !dis.includes(k)), 3 - dis.length));
-  if (dis.length < 3) return null;
-  const opts = shuffle([{ t: clip(wordsOf(nxt), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
-  return { type: 'next', g, prompt: clip(W, 14, true), ask: 'ما الآية التالية؟', opts, ref: refOf(nxt), full: Q.ayas[nxt][2] };
+  const opts = verseOptions(nxt, k => clip(wordsOf(k), 9), sim, same, 2);
+  if (!opts) return null;
+  return { type: 'next', g, prompt: clip(W, 14, true), ask: `ما الآية التالية؟ (${refOf(g)})`, opts, ref: refOf(nxt), full: Q.ayas[nxt][2] };
 }
 function qCloze(g) {
   const W = wordsOf(g); if (W.length < 5) return null;
@@ -895,11 +951,27 @@ function qCloze(g) {
   const opts = shuffle([{ t: corr, ok: true }, ...sample(cand, 3).map(t => ({ t }))]);
   return { type: 'cloze', g, prompt: W.map((w, i) => i === k ? '＿＿＿＿' : w).join(' '), ask: 'ما الكلمة الناقصة؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
+const surahVerseKey = (c, v, words) => quizTextKey((v === 1 && c !== 1 && c !== 9 ? words.slice(BISM_TOKENS) : words).join(' '));
+let surahByText;
+function surahIndex() {
+  if (surahByText) return surahByText;
+  const full = new Map(), prompts = new Map();
+  // 0 indique un texte commun à plusieurs sourates.
+  const add = (index, key, chapter) => index.set(key, index.has(key) && index.get(key) !== chapter ? 0 : chapter);
+  Q.ayas.forEach(([c, v], g) => {
+    const words = wordsOf(g);
+    add(full, surahVerseKey(c, v, words), c);
+    add(prompts, quizTextKey(clip(words, 16)), c);
+  });
+  return surahByText = { full, prompts };
+}
 function qSurah(g) {
-  const c = Q.ayas[g][0], W = wordsOf(g); if (W.length < 3) return null;
+  const [c, v] = Q.ayas[g], W = wordsOf(g); if (W.length < 3) return null;
+  const prompt = clip(W, 16), { full, prompts } = surahIndex();
+  if (full.get(surahVerseKey(c, v, W)) === 0 || prompts.get(quizTextKey(prompt)) === 0) return null;
   const others = Q.chapters.map(x => x[0]).filter(x => x !== c);
   const opts = shuffle([{ t: 'سورة ' + CH[c].ar, ok: true }, ...sample(others, 3).map(x => ({ t: 'سورة ' + CH[x].ar }))]);
-  return { type: 'surah', g, prompt: clip(W, 16), ask: 'من أي سورة هذه الآية؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
+  return { type: 'surah', g, prompt, ask: 'من أي سورة هذه الآية؟', opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
 let _mut = null;
 const mutKey = (W, n) => W.slice(0, n).map(normAr).join(' ');
@@ -910,26 +982,21 @@ function mutIdx() {
 }
 function qMut(g) {
   const W = wordsOf(g); if (W.length < 6) return null;
-  const tail = x => wordsOf(x).slice(3).join(' '), nt = x => normAr(tail(x));
-  const seen = new Set([nt(g)]), sims = [];
-  (mutIdx()[mutKey(W, 3)] || []).forEach(k => { if (k !== g && !seen.has(nt(k))) { seen.add(nt(k)); sims.push(k); } });
-  if (sims.length < 2) return null;
-  let dis = sample(sims, 3);
-  if (dis.length < 3) { const c = Q.ayas[g][0]; dis = dis.concat(sample(chapterAyas(c).filter(k => k !== g && !seen.has(nt(k)) && wordsOf(k).length > 6), 3 - dis.length)); }
-  if (dis.length < 3) return null;
-  const clipT = x => { const t = wordsOf(x).slice(3); return t.slice(0, 7).join(' ') + (t.length > 7 ? ' …' : ''); };
-  const opts = shuffle([{ t: clipT(g), ok: true }, ...dis.map(k => ({ t: clipT(k) }))]);
-  return { type: 'mut', g, prompt: W.slice(0, 3).join(' ') + ' …', ask: 'آية متشابهة: أكمل بما بعد البداية', opts, ref: refOf(g), full: Q.ayas[g][2] };
+  const sims = mutIdx()[mutKey(W, 3)] || [];
+  if (sims.length < 3) return null;
+  const same = chapterAyas(Q.ayas[g][0]).filter(k => wordsOf(k).length > 6);
+  const opts = verseOptions(g, k => clip(wordsOf(k).slice(3), 7), sims, same, 3, 2);
+  if (!opts) return null;
+  return { type: 'mut', g, prompt: W.slice(0, 3).join(' ') + ' …', ask: `آية متشابهة: أكمل بما بعد البداية (${refOf(g)})`, opts, ref: refOf(g), full: Q.ayas[g][2] };
 }
 function qPrev(g) {
   const [c, v] = Q.ayas[g]; if (v <= 1) return null;
   const W = wordsOf(g); if (W.length < 3) return null;
   const prv = g - 1, same = chapterAyas(c).filter(k => k !== g && k !== prv);
   const lw = x => normAr(wordsOf(x).slice(-1)[0] || ''), sim = same.filter(k => lw(k) === lw(prv));
-  let dis = sample(sim, 2); dis = dis.concat(sample(same.filter(k => !dis.includes(k)), 3 - dis.length));
-  if (dis.length < 3) return null;
-  const opts = shuffle([{ t: clip(wordsOf(prv), 9), ok: true }, ...dis.map(k => ({ t: clip(wordsOf(k), 9) }))]);
-  return { type: 'prev', g, prompt: clip(W, 14, true), ask: 'ما الآية السابقة؟', opts, ref: refOf(prv), full: Q.ayas[prv][2] };
+  const opts = verseOptions(prv, k => clip(wordsOf(k), 9), sim, same, 2);
+  if (!opts) return null;
+  return { type: 'prev', g, prompt: clip(W, 14, true), ask: `ما الآية السابقة؟ (${refOf(g)})`, opts, ref: refOf(prv), full: Q.ayas[prv][2] };
 }
 function qOrder(g) {
   const [c, v] = Q.ayas[g]; if (v + 2 > CH[c].n) return null;
@@ -997,7 +1064,7 @@ views.quiz = () => {
   if (!quiz) return '<div class="empty">لا اختبار جارٍ. <a href="#/tests">اختر اختبارًا</a></div>';
   if (quiz.done) {
     const n = quiz.qs.length, ok = quiz.score, pct = Math.round(100 * ok / n), wrong = quiz.qs.filter(q => !q.right), seen = new Set();
-    if (quiz.gate) return `<div class="hero-title">${ok} / ${n}</div><div class="sub">${quiz.pass ? 'اجتزتَ بوابة الحفظ: سُجّل هذا المقطع محفوظًا، وأول مراجعة غدًا.' : 'لم تجتز البوابة (يلزم ٨٠%). لم يُسجَّل حفظًا: بقي قيد الحفظ. ارجع إلى الجلسة وأعد التكرار ثم حاول مرة أخرى.'}</div>
+    if (quiz.gate) return `<div class="hero-title">${ok} / ${n}</div><div class="sub">${quiz.pass ? 'اجتزتَ بوابة الحفظ: سُجّل هذا المقطع محفوظًا، وأول مراجعة غدًا.' : 'لم تجتز البوابة (يلزم 80%). لم يُسجَّل حفظًا: بقي قيد الحفظ. ارجع إلى الجلسة وأعد التكرار ثم حاول مرة أخرى.'}</div>
     ${wrong.length ? '<h2>للمراجعة</h2>' : ''}${wrong.filter(q => !seen.has(q.g) && seen.add(q.g)).map(q => `<div class="mushaf ar" dir="rtl" style="font-size:${Math.max(22, S.settings.font - 6)}px;padding:10px 14px"><span class="surah" style="font-size:.7em">${refOf(q.g)}</span>${esc(Q.ayas[q.g][2])}</div>`).join('')}
     <div class="btns" style="margin-top:12px">${quiz.pass ? `<a class="btn pri" href="${nextAfter('q', 'new')}" style="text-decoration:none">التالي</a>` : `<a class="btn pri" href="#/s/q/${quiz.gate.id}/new" style="text-decoration:none">العودة إلى الجلسة</a>`}</div>`;
     return `<div class="hero-title">${ok} / ${n}</div><div class="sub">${pct >= 80 ? 'مُثبَت: أنت تتقن هذا المقطع.' : 'يحتاج مراجعة: اقرأ الآيات أدناه ثم أعد الاختبار.'}</div>
@@ -1033,22 +1100,13 @@ function pgRevHtml(P, row, loc) {
 function extraHtml(P, row, loc) {
   const c = P.cp; if (c.remaining === 0) return '';
   const rows = P.extraList.map(i => row(i, 'q', 'new', UI[i].label, `${S.units[i].pri ? 'أولوية · ' : ''}إضافي · ${loc(i)} · ≈ ${fmt1(UI[i].pages)} ص`, false)).join('');
-  return `<div class="sub" style="margin:8px 0">المطلوب ${c.perWeek} أسبوعيًا · هذا الأسبوع ${c.extraThisWeek}</div>
+  return `<div class="sub" style="margin:8px 0">هذا الأسبوع: ${c.extraThisWeek} إضافي</div>
   <div class="rows">${rows || '<div class="empty">لا إضافي مقترح اليوم بحسب حاجتك.</div>'}</div>
   <button class="btn block" data-act="pg-free">لديّ وقت فراغ</button>`;
 }
 
-/* ---------- الخطة المفصّلة والاستدراك ---------- */
-function behindBanner() {
-  const P = plan(), c = P.cp, out = [];
-  if (c.missed > 0) out.push(`<div class="note warnb">⚠ فاتك <b>${c.missed}</b> ${c.missed > 10 ? 'ربعًا' : 'أرباع'} من البرنامج الرسمي. أُضيفت إلى حفظ اليوم للاستدراك، وهي تُحسب رسمية حين تحفظها.</div>`);
-  if (!c.feasible && c.needExtra > 0 && c.daysLeft > 0) out.push(`<div class="note warnb">بهذا الإيقاع لا تنتهي قبل رمضان: يلزمك <b>${c.perWeek}</b> إضافيًا في الأسبوع وحدّك ${c.cap}. <a href="#/prog">التفاصيل</a></div>`);
-  if (P.dueAll.length - P.revList.length > 3) out.push(`<div class="note warnb">تراكمت مراجعات مؤجَّلة (${P.dueAll.length - P.revList.length}). <a href="#/plan">ارفع الحد اليومي أو خصّص يوم استدراك</a></div>`);
-  return out.join('');
-}
-
 /* ---------- الصحة والرياضة ---------- */
-const ACT = [[1.2, 'خامل (عمل مكتبي بلا رياضة)'], [1.375, 'خفيف (١–٣ حصص أسبوعيًا)'], [1.55, 'متوسط (٣–٥ حصص)'], [1.725, 'نشيط جدًا']];
+const ACT = [[1.2, 'خامل (عمل مكتبي بلا رياضة)'], [1.375, 'خفيف (1–3 حصص أسبوعيًا)'], [1.55, 'متوسط (3–5 حصص)'], [1.725, 'نشيط جدًا']];
 function nutrition(h) {
   const w = +h.w, ht = +h.h, a = +h.age; if (!(w > 0 && ht > 0 && a > 0)) return null;
   const bmr = 10 * w + 6.25 * ht - 5 * a + (h.sex === 'f' ? -161 : 5), tdee = bmr * (+h.act || 1.375);
@@ -1058,15 +1116,6 @@ function nutrition(h) {
   const weeks = (+h.gw > 0 && w > +h.gw && pace > 0) ? Math.ceil((w - +h.gw) / pace) : null;
   return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, protein, fat, carbs, water: (w * 0.035).toFixed(1), weeks, deficit: Math.round(tdee - kcal) };
 }
-const SPORT = [
-  ['السبت', 'قوة (أ): جسم كامل', 'سكوات ٣×٨–١٢ · ضغط/بنش ٣×٨–١٢ · تجديف ٣×١٠ · بلانك ٣×٣٠–٤٥ث'],
-  ['الأحد', 'مشي سريع أو دراجة ٤٠ دقيقة', 'نبض مريح تستطيع معه الكلام (المنطقة ٢)'],
-  ['الإثنين', 'قوة (ب): جسم كامل', 'رفعة رومانية ٣×٨–١٠ · ضغط كتف ٣×٨–١٠ · سحب/تجديف ٣×١٠ · اندفاع ٣×١٠ لكل رجل'],
-  ['الثلاثاء', 'راحة نشطة', 'مشي 8–10 آلاف خطوة + تمدد ١٠ دقائق'],
-  ['الأربعاء', 'قوة (أ): جسم كامل', 'زِد الوزن أو التكرار قليلًا عن السبت'],
-  ['الخميس', 'مشي سريع أو دراجة ٤٠ دقيقة', 'نفس الأحد'],
-  ['الجمعة', 'قوة (ب) خفيفة أو راحة', 'اسمع جسمك؛ ونم ٧–٨ ساعات']
-];
 function weightChart(ws0) {
   const ws = (ws0 || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
   if (ws.length < 2) return '<div class="empty">سجّل وزنك مرتين على الأقل لتظهر المنحنى.</div>';
@@ -1084,12 +1133,11 @@ function weightChart(ws0) {
 function bmiBlock(h) {
   const w = +h.w, ht = +h.h / 100; if (!(w > 0 && ht > 0)) return '';
   const bmi = w / (ht * ht), ws = (h.weights || []).slice().sort((a, b) => a.d < b.d ? -1 : 1), lost = ws.length > 1 ? ws[0].w - w : 0, ideal = Math.round(25 * ht * ht);
-  return `<div class="kpis"><div class="kpi"><b>${bmi.toFixed(1)}</b><span>مؤشر كتلة الجسم</span></div><div class="kpi"><b>${lost > 0 ? '−' + lost.toFixed(1) : '0'} كغ</b><span>منذ أول تسجيل</span></div><div class="kpi"><b>${ideal} كغ</b><span>وزن مؤشر ٢٥</span></div></div>`;
+  return `<div class="kpis"><div class="kpi"><b>${bmi.toFixed(1)}</b><span>مؤشر كتلة الجسم</span></div><div class="kpi"><b>${lost > 0 ? '−' + lost.toFixed(1) : '0'} كغ</b><span>منذ أول تسجيل</span></div><div class="kpi"><b>${ideal} كغ</b><span>وزن مؤشر 25</span></div></div>`;
 }
 views.health = () => {
-  const h = S.health, n = nutrition(h), t = todayStr(), dow = (parseD(t).getDay() + 1) % 7;
-  const wk = Array.from({ length: 7 }, (_, k) => addDays(t, k - dow));
-  return `<div class="hero-title">الصحة والرياضة</div><div class="sub">حساب تقديري عام للسعرات والبروتين وبرنامج أسبوعي. ليس بديلًا عن طبيب أو مختص تغذية، خصوصًا إن كانت عندك أمراض.</div>
+  const h = S.health, n = nutrition(h);
+  return `<div class="hero-title">الصحة والرياضة</div><div class="sub">حساب تقديري عام للسعرات والبروتين. ليس بديلًا عن طبيب أو مختص تغذية، خصوصًا إن كانت عندك أمراض.</div>
   <div class="two"><label class="field"><span>الجنس</span><select id="hl-sex"><option value="m" ${h.sex !== 'f' ? 'selected' : ''}>ذكر</option><option value="f" ${h.sex === 'f' ? 'selected' : ''}>أنثى</option></select></label><label class="field"><span>العمر</span><input type="number" id="hl-age" value="${h.age}" min="14" max="90"></label></div>
   <div class="two"><label class="field"><span>الطول (سم)</span><input type="number" id="hl-h" value="${h.h}" min="120" max="230"></label><label class="field"><span>الوزن الحالي (كغ)</span><input type="number" id="hl-w" value="${h.w}" step="0.1"></label></div>
   <div class="two"><label class="field"><span>الوزن المستهدف (كغ)</span><input type="number" id="hl-gw" value="${h.gw}" step="0.1"></label><label class="field"><span>النزول أسبوعيًا (كغ)</span><select id="hl-pace">${[0.25, 0.5, 0.75, 1].map(p => `<option ${+h.pace === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label></div>
@@ -1100,9 +1148,8 @@ views.health = () => {
   <h2>الوزن</h2>
   <div class="two"><label class="field"><span>وزن اليوم (كغ)</span><input type="number" id="hl-newW" step="0.1"></label><div style="display:flex;align-items:end;margin:12px 0"><button class="btn pri block" data-act="hl-weight">تسجيل</button></div></div>
   ${weightChart(h.weights)}
-  <a class="row" href="#/gym" style="text-decoration:none;color:inherit"><span class="main"><span class="t">التمارين: جلسة موجَّهة بالأوزان والتدرّج</span><span class="m">روتين أسبوعي، مؤقّت راحة، أرقام قياسية</span></span><span class="go">فتح ‹</span></a>
-  <h2>برنامج الأسبوع</h2>
-  <div class="rows">${SPORT.map(([d, a, det], k) => { const key = wk[k]; const done = !!h.done[key]; return `<label class="row ${done ? 'done' : ''}" style="cursor:pointer"><input type="checkbox" data-hldone="${key}" ${done ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--accent)"><span class="main"><span class="t lat" style="font-size:16px">${d}: ${a}</span><span class="m">${det}</span></span></label>`; }).join('')}</div>`;
+  <h2>الرياضة</h2>
+  <a class="row" href="#/gym" style="text-decoration:none;color:inherit"><span class="main"><span class="t">التمارين: جلسة موجَّهة بالأوزان والتدرّج</span><span class="m">روتين أسبوعي، مؤقّت راحة، أرقام قياسية</span></span><span class="go">فتح ‹</span></a>`;
 };
 
 /* ---------- وضع التركيز ---------- */
@@ -1126,7 +1173,7 @@ views.focus = () => {
   return `<div class="hero-title">وضع التركيز</div><div class="sub">جلسة بلا تشتيت: شاشة واحدة ومؤقّت. فعّل وضع الطيران وسيبقى مساري يعمل دون إنترنت.</div>
   <div class="kpis"><div class="kpi"><b>${today}</b><span>دقيقة اليوم</span></div><div class="kpi"><b>${week}</b><span>دقيقة هذا الأسبوع</span></div></div>
   <h2>ابدأ جلسة</h2><div class="btns">${[25, 45, 60, 90].map(m => `<button class="btn pri" data-act="focus-start" data-m="${m}">${m} دقيقة</button>`).join('')}</div>
-  <p class="sub" style="margin-top:12px">ملاحظة صريحة: لا يستطيع موقع ويب قفل تطبيقات هاتفك ولا منع حذفه. للقفل الحقيقي انظر خطة «قفل الهاتف» في صفحة المزيد.</p>`;
+  <p class="sub" style="margin-top:12px">ملاحظة صريحة: لا يستطيع موقع ويب قفل تطبيقات هاتفك ولا منع حذفه. للقفل الحقيقي انظر «الهاتف والحجب» في صفحة «أنا».</p>`;
 };
 
 /* ---------- المزيد ---------- */
@@ -1277,7 +1324,7 @@ function pgBar(c) {
 }
 function pgSummaryHtml(c) {
   const end = G.freeTimeText(c);
-  return `<div class="note ${c.feasible || c.needExtra === 0 ? '' : 'warnb'}">${end}</div>`;
+  return c.feasible || c.needExtra === 0 ? `<div class="note">${end}</div>` : ''; // بلا إنذار حين يتجاوز البرنامج الموعد
 }
 views.prog = () => {
   const P = S.prog, t = todayStr(), c = G.calc(P, t);
@@ -1285,30 +1332,29 @@ views.prog = () => {
   const days = Array.from({ length: 7 }, (_, i) => G.add(ws, i));
   const uchk = (i, on) => `<label class="pchk"><input type="checkbox" data-pgu="${i}" ${on ? 'checked' : ''}><span>${UI[i].label.length > 26 ? 'الربع ' + (i + 1) : UI[i].label}</span></label>`;
   const rowOf = d => {
-    const k = G.kind(d), past = d < t, r = G.reviewOf(P, d), us = G.unitsOfDay(P, d);
-    const miss = k === 'mem' && past && d >= P.start && us.some(i => !P.done[i]);
+    const k = G.kind(d), r = G.reviewOf(P, d), us = G.unitsOfDay(P, d);
     let body;
     if (d < P.start) body = '<span class="m">قبل بداية البرنامج</span>';
     else if (k === 'mem') body = us.map(i => uchk(i, !!P.done[i])).join('') + (r.t && r.t !== '—' ? `<span class="m" style="flex-basis:100%">المراجعة: ${esc(r.t)}</span>` : '');
     else body = `<label class="pchk"><input type="checkbox" data-pgrv="${d}" ${P.rv[d] ? 'checked' : ''}><span>${esc(r.t)}</span></label>`;
-    return `<div class="row prow${d === t ? ' today' : ''}${miss ? ' miss' : ''}"><span class="main"><span class="t">${DAYN[G.dow(d)]} <span class="m">${fmtD(d)}</span></span><span class="pchks">${body}</span></span>${miss ? '<span class="go">فائت — يمكن استدراكه</span>' : ''}</div>`;
+    return `<div class="row prow${d === t ? ' today' : ''}"><span class="main"><span class="t">${DAYN[G.dow(d)]} <span class="m">${fmtD(d)}</span></span><span class="pchks">${body}</span></span></div>`;
   };
   const wk = G.weeks(P, t, 10), mx = Math.max(10, ...wk.map(w => w.off + w.extra));
   const chart = wk.length ? `<div class="pchart">${wk.slice().reverse().map(w => `<div class="pcol" title="${fmtD(w.ws)}"><span class="pc-e" style="height:${w.extra / mx * 100}%"></span><span class="pc-o" style="height:${w.off / mx * 100}%"></span><em>${w.off + w.extra}</em></div>`).join('')}</div><div class="sub">كل عمود أسبوع: الأخضر رسمي والذهبي إضافي.</div>` : '';
   const miss = G.missedUnits(P, t);
   const extras = P.extra.slice().sort((a, b) => a.d < b.d ? 1 : -1);
-  return `${behindBanner()}<div class="hero-title">الخطة</div>
+  return `<div class="hero-title">الخطة</div>
   <div class="sub">عدّادان مستقلان: الرسمي (الربعان المقرران من الأحد إلى الخميس بحسب جدولك، والجمعة للاستدراك، والسبت للتثبيت أو الاختبار) والإضافي خارج البرنامج. محفوظاتك قبل البرنامج لا تُحسب هنا. حين تنهي جلسة حفظ تُسجَّل هنا تلقائيًا.</div>
   ${pgBar(c)}
-  <div class="kpis"><div class="kpi"><b>${c.total}/240</b><span>الإجمالي</span></div><div class="kpi"><b>${Math.ceil(c.weeksLeft)}</b><span>أسبوعًا حتى ${fmtD(P.end, { day: 'numeric', month: 'long' })}</span></div><div class="kpi"><b>${c.projected ? fmtD(c.projected, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b><span>${!c.projected ? 'لا انتهاء بهذه الوتيرة' : c.late ? 'التقدير بوتيرتك (بعد الموعد!)' : 'تاريخ الانتهاء المتوقع'}</span></div></div>
+  <div class="kpis"><div class="kpi"><b>${c.total}/240</b><span>الإجمالي</span></div><div class="kpi"><b>${Math.ceil(c.weeksLeft)}</b><span>أسبوعًا حتى ${fmtD(P.end, { day: 'numeric', month: 'long' })}</span></div><div class="kpi"><b>${c.projected ? fmtD(c.projected, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</b><span>تاريخ الانتهاء المتوقع</span></div></div>
   <button class="btn pri block big" data-act="pg-free">لديّ وقت فراغ</button>
   ${pgSummaryHtml(c)}
   <h2>الأسبوع <span class="count">· ${sm.schedDone}/${sm.planned} من المقرر · ${sm.extra} إضافي</span></h2>
   <div class="btns"><button class="btn sm" data-act="pg-wk" data-d="-1">‹ السابق</button><button class="btn sm" data-act="pg-wk" data-d="0">هذا الأسبوع</button><button class="btn sm" data-act="pg-wk" data-d="1">التالي ›</button></div>
   <div class="rows">${days.map(rowOf).join('')}</div>
-  ${miss.length ? `<h2>فائت للاستدراك <span class="count">· ${miss.length}</span></h2><div class="sub">${miss.slice(0, 12).map(i => UI[i].label).join(' · ')}${miss.length > 12 ? ' …' : ''}. تظهر في حفظ اليوم، وتُحسب رسمية حين تحفظها.</div>` : ''}
+  ${miss.length ? `<details class="more"><summary>متاح للاستدراك · ${miss.length}</summary><div class="sub">${miss.slice(0, 12).map(i => UI[i].label).join(' · ')}${miss.length > 12 ? ' …' : ''}. تُحسب رسمية حين تحفظها.</div></details>` : ''}
   <h2>الأسابيع</h2>${chart}
-  <div class="rows">${wk.map(w => `<div class="row"><span class="main"><span class="t">أسبوع ${fmtD(w.ws)}</span><span class="m">مقرر ${w.planned} · محفوظ منه ${w.schedDone} · رسمي ${w.off} · إضافي ${w.extra} · فائت ${w.missed} · استدراك ${w.rev ? '✓' : '—'} · تثبيت/اختبار ${w.tath ? '✓' : '—'}</span></span></div>`).join('')}</div>
+  <div class="rows">${wk.map(w => `<div class="row"><span class="main"><span class="t">أسبوع ${fmtD(w.ws)}</span><span class="m">مقرر ${w.planned} · محفوظ منه ${w.schedDone} · رسمي ${w.off} · إضافي ${w.extra} · استدراك ${w.rev ? '✓' : '—'} · تثبيت/اختبار ${w.tath ? '✓' : '—'}</span></span></div>`).join('')}</div>
   <h2>سجل الإضافي <span class="count">· ${c.extra}</span></h2>
   <div class="rows">${extras.length ? extras.map(e => `<div class="row"><span class="main"><span class="t">+${e.n} · ${fmtD(e.d)}</span><span class="m">${esc(e.note || '')}</span></span><button class="btn sm" data-act="pg-edit" data-id="${e.id}">تعديل</button><button class="btn sm" data-act="pg-del" data-id="${e.id}">حذف</button></div>`).join('') : '<div class="empty">لا إضافي بعد.</div>'}</div>
   <h2>الإعدادات</h2>
@@ -1319,7 +1365,7 @@ views.prog = () => {
 };
 function pgFreeSheet() {
   const c = G.calc(S.prog, todayStr());
-  openSheet(`<h3>لديّ وقت فراغ</h3>${pgSummaryHtml(c)}<div class="sub">هذا الأسبوع: ${c.extraThisWeek} إضافي${c.perWeek ? ' من ' + c.perWeek + ' مطلوبة' : ''}${c.leftThisWeek ? ' · بقي ' + c.leftThisWeek : ''}.</div>
+  openSheet(`<h3>لديّ وقت فراغ</h3>${pgSummaryHtml(c)}<div class="sub">هذا الأسبوع: ${c.extraThisWeek} إضافي.</div>
   ${(() => { const P = plan(); return P.extraQ.length ? `<div class="sub" style="margin:12px 0 6px">اقتراح (بحسب أولوياتك)</div><div class="rows">${P.extraQ.slice(0, 3).map(i => `<button class="row" data-act="open" data-kind="q" data-id="${i}" data-mode="new"><span class="main"><span class="t ar">${UI[i].label}</span><span class="m">الحزب ${UI[i].hizb} · الربع ${UI[i].rub}${S.units[i].pri ? ' · أولوية' : ''}</span></span><span class="go">ابدأ ‹</span></button>`).join('')}</div>` : ''; })()}
   <div class="sub" style="margin:12px 0 6px">أو سجّل ما حفظتَه الآن (بالعدد)</div>
   <div class="btns">${[1, 2, 3].map(n => `<button class="btn pri" data-act="pg-add" data-n="${n}">+${n}</button>`).join('')}</div>
@@ -1338,7 +1384,10 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
-const tabOf = n => ({ tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+const tabOf = n => ({ weak: 'today', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+// عنوان غير معروف (رابط قديم أو خطأ في الكتابة): رسالة واضحة بدل فتح «اليوم» بصمت
+const known = (name, a, b) => name === 's' ? (a === 'q' ? !!UI[b] : a === 'b' && S.books.some(x => b && b.startsWith(x.id + ':') && x.portions[+b.split(':')[1]])) : Object.prototype.hasOwnProperty.call(views, name) && name !== 'session';
+const unknownHtml = () => `<div class="hero-title">الصفحة غير موجودة</div><div class="sub">هذا الرابط لا يقابل أي صفحة في مساري. بياناتك لم تتغيّر.</div><div class="btns" style="margin-top:14px"><a class="btn pri" href="#/today">اليوم</a><a class="btn" href="#/more" style="color:inherit;text-decoration:none">كل الصفحات</a></div>`;
 function route() {
   route.y = window.scrollY;
   const h = location.hash.replace(/^#\/?/, '') || 'today';
@@ -1349,14 +1398,15 @@ function route() {
   const [name, a, b, c] = h.split('/');
   closeSheet();
   const top = $('#top'), view = $('#view'), tabs = $('#tabs');
-  const inSess = name === 's';
+  const ok = known(name, a, b), inSess = name === 's' && ok;
   const mainTab = ['today','plan','map','library','more'].includes(name) || h === '';
   top.innerHTML = (!inSess && !mainTab ? `<button class="btn sm" data-act="back" aria-label="رجوع" style="margin-inline-end:10px">→</button>` : '') + `<span class="brand"><img class="logo" src="icon-192.png" alt="" width="28" height="28"><span class="ar">مساري</span></span><span class="date">${fmtD(todayStr(), { weekday: 'long', day: 'numeric', month: 'long' })}</span>`;
   if (!inSess) { if (fol.on) followStop(); stopAudio(); }
   tabs.innerHTML = `<div class="in">${TABS.map(([k, g, l]) => `<a href="#/${k}" ${tabOf(name) === k ? 'aria-current="page"' : ''}><b>${window.ic ? ic(k) : g}</b>${l}</a>`).join('')}</div>`;
   if (inSess) { sessState.key = `${a}:${b}`; if (sessState.lastKey !== sessState.key) { sessState.reps = 0; sessState.level = 0; sessState.rev = {}; sessState.lastKey = sessState.key; } view.innerHTML = views.session(a, b, c); }
+  else if (!ok) view.innerHTML = unknownHtml();
   else if (name === 'book') view.innerHTML = views.book(a);
-  else view.innerHTML = (views[name] || views.today)(a);
+  else view.innerHTML = views[name](a);
   if (route.last === h) window.scrollTo(0, route.y || 0); else window.scrollTo(0, 0);
   route.last = h;
   if (name === 'mushaf') mpAfterRender(); else mpFindStop();
@@ -1430,7 +1480,6 @@ document.addEventListener('click', e => {
     case 'fol-resume': followResume(+d.from); break;
     case 'fol-diag': { const rep = { unit: fol.unit, expected: fol.exp, heard: fol.log || [], base: fol.base, state: fol.st, pos: fol.p, ua: navigator.userAgent, native: !!window.__nativeApp }; const txt = JSON.stringify(rep); download('masari-diagnostic.json', txt, 'application/json'); try { navigator.clipboard && navigator.clipboard.writeText(txt); } catch (e) { } break; }
     case 'fol-skip': followResume(+d.from); break;
-    case 'end-ext': S.settings.end = addDays(S.settings.end, +d.d); save(); route(); toast('مُدّد الموعد'); break;
     case 'rcap-up': S.settings.reviewCap += 4; save(); route(); toast('رُفع حد المراجعة اليومي'); break;
     case 'fa-new': faSheet(); break;
     case 'fa-edit': faSheet(S.faidas.find(x => x.id === d.id)); break;
@@ -1527,6 +1576,8 @@ document.addEventListener('click', e => {
     case 'gh-push': ghPush(true); break;
     case 'gh-pull': ghPull(false); break;
     case 'export': download(`masari-backup-${t}.json`, JSON.stringify(S), 'application/json'); break;
+    case 'export-csv': loadScript('exporter.js').then(() => { csvFiles = EXPORTER.bundle(S).filter(f => f && f.text); openSheet(`<h3>جداول Excel</h3><div class="btns">${csvFiles.map((f, i) => `<button class="btn" data-act="csv-file" data-i="${i}">${esc(f.name)}</button>`).join('') || 'لا بيانات بعد.'}</div>`); }, () => toast('تعذّر التحميل')); break;
+    case 'csv-file': { const f = csvFiles[+d.i]; if (f) download(f.name, f.text, f.type); break; }
     case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟')) { localStorage.removeItem(KEY); load(); go('#/today'); } break;
   }
 });
@@ -1549,23 +1600,22 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.pgu !== undefined) { const i = +e.target.dataset.pgu; if (e.target.checked) { const k = G.credit(S.prog, i, todayStr()); if (!k) { toast('لا يمكن تسجيله'); } else if (S.units[i].s !== 'mem') markLearned(S.units[i], todayStr()); } else G.uncredit(S.prog, i); save(); return route(); }
   if (e.target.dataset && e.target.dataset.pgrv) { if (e.target.checked) S.prog.rv[e.target.dataset.pgrv] = true; else delete S.prog.rv[e.target.dataset.pgrv]; save(); return route(); }
   if (id === 'pg-start' && v) { S.prog.start = v; save(); return route(); }
-  if (id === 'pg-end' && v) { S.prog.end = v; save(); return route(); }
+  if (id === 'pg-end' && v) { S.prog.end = v; S.settings.end = addDays(v, -1); save(); return route(); }
   if (id === 'pg-cap' && +v > 0) { S.prog.cap = +v; save(); return route(); }
   if (id === 'pin-auto') { const c = PIN.get(); c.auto = +v; localStorage.setItem('masari.pin', JSON.stringify(c)); toast('تم الحفظ'); return; }
   if (id === 'lk-mode') { S.lock.mode = v; save(); return fillCode(); }
   if (id === 'fa-img2') { const f = e.target.files[0]; if (f) ocrFile(f); return; }
   if (id === 'fa-img') { const f = e.target.files[0]; if (f) ocrFile(f); return; }
   if (id === 'fa-imp') { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result), arr = Array.isArray(o) ? o : o.faidas; let n = 0; (o.cats || []).forEach(c => { if (!S.fcats.includes(c)) S.fcats.push(c); }); arr.forEach(x => { if (!x.text) return; if (S.faidas.some(y => y.text === x.text && y.book === x.book && y.page === x.page)) return; if (x.cat && !S.fcats.includes(x.cat)) S.fcats.push(x.cat); S.faidas.push({ id: 'f' + Date.now().toString(36) + (n++), cat: x.cat || 'فوائد منوعة', ...x }); }); save(); route(); toast('استُوردت ' + n + ' فائدة'); } catch (x) { toast('ملف غير صالح'); } }; r.readAsText(f); return; }
-  if (e.target.dataset && e.target.dataset.hldone) { S.health.done[e.target.dataset.hldone] = e.target.checked; save(); return route(); }
   if (id && id.startsWith('hl-') && id !== 'hl-newW') { S.health[id.slice(3)] = v; save(); const y = scrollY; $('#view').innerHTML = views.health(); scrollTo(0, y); return; }
-  const map = { 'st-qsec': () => s.quizSec = Math.min(120, Math.max(5, +v || 20)), 'st-maxnew': () => { s.maxNew = Math.max(0, +v || 0); route(); }, 'st-start': () => s.start = v, 'st-end': () => s.end = v, 'st-cap': () => s.reviewCap = Math.max(1, +v || 8), 'st-rep': () => s.rep = Math.max(1, +v || 20), 'st-bcap': () => s.bookCap = Math.max(0, +v || 0), 'st-font': () => s.font = Math.min(56, Math.max(20, +v || 30)), 'st-t0': () => s.times[0] = v, 'st-t1': () => s.times[1] = v };
+  const map = { 'st-qsec': () => s.quizSec = Math.min(120, Math.max(5, +v || 20)), 'st-maxnew': () => { s.maxNew = Math.max(0, +v || 0); route(); }, 'st-cap': () => s.reviewCap = Math.max(1, +v || 8), 'st-rep': () => s.rep = Math.max(1, +v || 20), 'st-bcap': () => s.bookCap = Math.max(0, +v || 0), 'st-font': () => s.font = Math.min(56, Math.max(20, +v || 30)), 'st-t0': () => s.times[0] = v, 'st-t1': () => s.times[1] = v };
   if (map[id]) { map[id](); save(); toast('تم الحفظ'); }
 });
 document.addEventListener('input', e => {
   const t = e.target, id = t.id || '', v = t.value, s = S.settings;
   if (t.type !== 'checkbox' && t.tagName !== 'SELECT') {
     // حفظ فوري أثناء الكتابة: لا نعتمد على حدث «change» الذي لا يصل في WebView إذا خرجتَ من الصفحة دون إخفاء لوحة المفاتيح
-    const m = { 'st-start': () => v && (s.start = v), 'st-end': () => v && (s.end = v), 'st-cap': () => +v > 0 && (s.reviewCap = +v), 'st-rep': () => +v > 0 && (s.rep = +v), 'st-bcap': () => v !== '' && (s.bookCap = Math.max(0, +v)), 'st-font': () => +v >= 20 && +v <= 56 && (s.font = +v), 'st-qsec': () => +v >= 5 && +v <= 120 && (s.quizSec = +v), 'st-t0': () => v && (s.times[0] = v), 'st-t1': () => v && (s.times[1] = v) };
+    const m = { 'st-cap': () => +v > 0 && (s.reviewCap = +v), 'st-rep': () => +v > 0 && (s.rep = +v), 'st-bcap': () => v !== '' && (s.bookCap = Math.max(0, +v)), 'st-font': () => +v >= 20 && +v <= 56 && (s.font = +v), 'st-qsec': () => +v >= 5 && +v <= 120 && (s.quizSec = +v), 'st-t0': () => v && (s.times[0] = v), 'st-t1': () => v && (s.times[1] = v) };
     if (m[id]) { m[id](); save(); return; }
     if (id.startsWith('hl-') && id !== 'hl-newW') { S.health[id.slice(3)] = v; save(); return; }
     if (id === 'gh-repo') { gh.repo = v.trim(); ghSave(); return; }
@@ -1601,5 +1651,4 @@ load(); applyTj();
 window.addEventListener('hashchange', route);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route(); // après le chargement de tous les modules
 ghPull(true);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });

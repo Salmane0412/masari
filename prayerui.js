@@ -68,7 +68,7 @@
     <div class="card nextp"><span class="sub">${nx.tomorrow ? 'فجر الغد' : 'الصلاة القادمة'}</span><b>${P.NAMES[nx.k]} <span dir="ltr">${nx.at}</span></b><span class="cd">بعد ${left(nx.left)}</span></div>
     <div class="rows ptimes">${['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => `<div class="row${nx.k === k && !nx.tomorrow ? ' cur' : ''}"><span class="main"><span class="t lat">${P.NAMES[k]}</span></span><span class="pt" dir="ltr">${tt[k]}</span>${k === 'sunrise' ? '<span class="pchk0"></span>' : `<button class="pchk${log[k] ? ' on' : ''}" data-sl="fard" data-k="${k}" aria-pressed="${!!log[k]}" aria-label="صلّيتها">${log[k] ? '✓' : ''}</button>`}</div>`).join('')}
       <div class="row"><span class="main"><span class="t lat">منتصف الليل · الثلث الأخير</span></span><span class="pt" dir="ltr">${tt.midnight} · ${tt.lastThird}</span></div></div>
-    <div class="sub" style="margin-top:6px">الفرائض اليوم ${nf}/5 · ${streak ? `${streak} يومًا متتالية كاملة` : ''}</div>
+    <div class="sub" style="margin-top:6px">الفرائض اليوم ${nf}/5${streak ? ` · ${streak} يومًا متتالية كاملة` : ''}</div>
     <h2>السنن والنوافل <span class="count">· ${ns}/${SUNAN.length}</span></h2>
     <div class="chips">${SUNAN.map(([k, l, r]) => `<button class="chip${log[k] ? ' on' : ''}" data-sl="sunna" data-k="${k}">${l} <small>${r}</small></button>`).join('')}</div>
     <div class="sub">السنن الرواتب ثنتا عشرة ركعة: «من صلّى اثنتي عشرة ركعة في يوم وليلة بُني له بهن بيت في الجنة» (مسلم).</div>

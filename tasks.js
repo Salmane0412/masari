@@ -34,7 +34,7 @@
   /* الإدخال السريع: «اتصل بالقنصلية غدًا 10:00 #البيت !1 كل شهر» */
   function parseQuick(txt, today, projects) {
     let s = ' ' + String(txt || '').replace(/\s+/g, ' ') + ' ', due = '', time = '', pr = 3, rep = '', p = '';
-    const take = (re, f) => { s = s.replace(re, (...m) => { f(...m); return ' '; }); };
+    const take = (re, f) => { s = s.replace(re, (...m) => f(...m) === false ? m[0] : ' '); };
     take(/\s#([^\s#!]+)/, (m, x) => { const k = (projects || []).find(q => q.replace(/\s/g, '') === x || q.startsWith(x)); p = k || x.replace(/_/g, ' '); });
     take(/\s!([123])(?=\s)/, (m, x) => { pr = +x; });
     take(/\s(كل يوم|يوميًا|يوميا)(?=\s)/, () => { rep = 'd'; });
@@ -42,12 +42,21 @@
     take(/\s(كل أسبوع|كل اسبوع|أسبوعيًا|اسبوعيا)(?=\s)/, () => { rep = 'w'; });
     take(/\s(كل شهر|شهريًا|شهريا)(?=\s)/, () => { rep = 'm'; });
     take(/\s(كل سنة|سنويًا|سنويا)(?=\s)/, () => { rep = 'y'; });
-    take(/\s(\d{1,2}):(\d{2})(?=\s)/, (m, h, mi) => { time = pad(+h) + ':' + mi; });
+    take(/\s([01]?\d|2[0-3]):([0-5]\d)(?=\s)/, (m, h, mi) => { time = pad(+h) + ':' + mi; });
     take(/\s(بعد غد|après-demain)(?=\s)/i, () => { due = addDays(today, 2); });
     take(/\s(غدًا|غداً|غدا|demain)(?=\s)/i, () => { due = addDays(today, 1); });
     take(/\s(اليوم|aujourd'hui)(?=\s)/i, () => { due = today; });
     take(/\s(?:يوم\s)?(الأحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت)(?=\s)/, (m, x) => { const w = DAYS.indexOf(x.replace('الإثنين', 'الاثنين')); let d = addDays(today, 1); while (parseD(d).getDay() !== w) d = addDays(d, 1); due = d; });
-    take(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/, (m, d, mo, y) => { let yy = y ? (y.length === 2 ? 2000 + +y : +y) : +today.slice(0, 4); let c = `${yy}-${pad(+mo)}-${pad(+d)}`; if (!y && c < addDays(today, -60)) c = `${yy + 1}-${pad(+mo)}-${pad(+d)}`; due = c; });
+    let absolute = false;
+    take(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?=\s)/g, (m, d, mo, y) => {
+      if (absolute || +mo < 1 || +mo > 12 || +d < 1) return false;
+      let year = y ? (y.length === 2 ? 2000 + +y : +y) : +today.slice(0, 4);
+      const iso = () => `${String(year).padStart(4, '0')}-${pad(+mo)}-${pad(+d)}`;
+      if (!y && iso() < addDays(today, -60)) year++;
+      if (year < 1 || year > 9999 || +d > new Date(Date.UTC(year, +mo, 0)).getUTCDate()) return false;
+      due = iso();
+      absolute = true;
+    });
     if (rep && !due) due = today;
     return { t: s.trim().replace(/\s+/g, ' '), due, time, pr, rep, p };
   }

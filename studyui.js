@@ -33,8 +33,8 @@
     setTimeout(async () => {
       const el = document.getElementById('st-lib'); if (!el) return;
       try {
-        const r = await fetch('library/courses.json?' + Date.now()); const L = await r.json(); const have = st().courses.map(c => c.title);
-        el.innerHTML = L.map(x => `<button class="row" data-st="lib" data-f="${esc(x.file)}"><span class="main"><span class="t ar" dir="rtl">${esc(x.title)}</span><span class="m">${x.n} سؤالًا ${have.includes(x.title) ? '· مُضافة' : '· اضغط للإضافة'}</span></span></button>`).join('') || '<div class="sub">لا حزم.</div>';
+        const r = await fetch('library/courses.json', { cache: 'no-cache' }); const L = await r.json(); const have = Object.fromEntries(st().courses.map(c => [c.title, c.id]));
+        el.innerHTML = L.map(x => `<button class="row" data-st="lib" data-f="${esc(x.file)}" data-c="${have[x.title] || ''}"><span class="main"><span class="t ar" dir="rtl">${esc(x.title)}</span><span class="m">${x.n} سؤالًا ${have[x.title] ? '· مُضافة، اضغط لفتحها' : '· اضغط للإضافة'}</span></span></button>`).join('') || '<div class="sub">لا حزم.</div>';
       } catch (e) { el.innerHTML = '<div class="sub">تعذّر تحميل القائمة (يلزم اتصال).</div>'; }
     }, 0);
   }
@@ -81,7 +81,7 @@
   });
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-st]'); if (!b) return; const a = b.dataset.st, c = byId(cid());
-    if (a === 'lib') { fetch('library/' + b.dataset.f).then(r => r.text()).then(doImport).catch(() => toast('تعذّر التحميل')); return; }
+    if (a === 'lib') { if (b.dataset.c) return go('#/course/' + b.dataset.c); fetch('library/' + b.dataset.f).then(r => r.text()).then(doImport).catch(() => toast('تعذّر التحميل')); return; }
     if (a === 'paste') return doImport(($('#st-paste') || {}).value || '');
     if (a === 'del') { if (confirm('حذف هذا الدرس؟')) { st().courses = st().courses.filter(x => x.id !== b.dataset.id); save(); go('#/study'); } return; }
     if (!c) return;

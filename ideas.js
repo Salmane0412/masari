@@ -13,7 +13,6 @@
   log('start', navigator.userAgent + (window.__nativeApp ? ' [app]' : ' [web]'));
 
   /* ---- صندوق الأفكار ---- */
-  const ideas = () => { const S = window.S_get && window.S_get(); return S; };
   window.IDEAS = {
     list() { try { return JSON.parse(localStorage.getItem('masari.ideas')) || []; } catch (e) { return []; } },
     save(a) { localStorage.setItem('masari.ideas', JSON.stringify(a)); }
@@ -22,7 +21,7 @@
   const TAGS = ['تطبيق', 'حفظ', 'علم', 'صحة', 'عمل', 'أخرى'];
   views.ideas = () => {
     const L = IDEAS.list();
-    return `<h1>💡 صندوق الأفكار</h1><p class="sub">اكتب الفكرة فور خطورها ولا تحكم عليها الآن. تُراجَع لاحقًا وتُحوَّل إلى مهمة أو تُحذف.</p>
+    return `<div class="hero-title">صندوق الأفكار</div><p class="sub">اكتب الفكرة فور خطورها ولا تحكم عليها الآن. تُراجَع لاحقًا وتُحوَّل إلى مهمة أو تُحذف.</p>
     <label class="field"><span>فكرة جديدة</span><textarea id="idea-t" rows="3"></textarea></label>
     <label class="field"><span>التصنيف</span><select id="idea-c">${TAGS.map(t => `<option>${t}</option>`).join('')}</select></label>
     <div class="btns"><button class="btn pri" data-act="idea-add">حفظ الفكرة</button><button class="btn" data-act="idea-export">تصدير</button></div>
@@ -34,7 +33,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
     if (!/^(idea-|diag-)/.test(a)) return; e.stopImmediatePropagation(); e.preventDefault();
     const L = IDEAS.list();
-    if (a === 'idea-add') { const t = ($('#idea-t').value || '').trim(); if (!t) return; L.unshift({ id: Date.now().toString(36), t, c: $('#idea-c').value, d: new Date().toISOString().slice(0, 10) }); IDEAS.save(L); route(); }
+    if (a === 'idea-add') { const t = ($('#idea-t').value || '').trim(); if (!t) return toast('اكتب الفكرة أولًا'); L.unshift({ id: Date.now().toString(36), t, c: $('#idea-c').value, d: todayStr() }); IDEAS.save(L); route(); }
     else if (a === 'idea-done') { const i = L.find(x => x.id === b.dataset.id); if (i) i.done = !i.done; IDEAS.save(L); route(); }
     else if (a === 'idea-del') { if (confirm('حذف هذه الفكرة؟')) { IDEAS.save(L.filter(x => x.id !== b.dataset.id)); route(); } }
     else if (a === 'idea-export') download('masari-ideas.json', JSON.stringify(L, null, 1), 'application/json');
