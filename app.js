@@ -172,7 +172,11 @@ const fmt1 = n => String(Math.round(n * 10) / 10);
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); }
 const sessState = { level: 0, rev: {} };
 /* ---------- couleurs du tajwid ---------- */
-const TJ = window.TJ; if (TJ.rules.length === 18) TJ.rules.push('tafkhim');
+const TJ = { rules: ['ghunnah', 'idghaam_ghunnah', 'idghaam_no_ghunnah', 'idghaam_mutajanisayn', 'idghaam_mutaqaribayn', 'idghaam_shafawi', 'ikhfa', 'ikhfa_shafawi', 'iqlab', 'madd_2', 'madd_246', 'madd_muttasil', 'madd_munfasil', 'madd_6', 'qalqalah', 'hamzat_wasl', 'lam_shamsiyyah', 'silent', 'tafkhim'], v: null };
+// tajweed.js (0,56 Mo) : chargé au premier texte coloré, ou au repos après l'affichage
+let _tjl = null;
+const tjLoad = () => _tjl || (_tjl = loadScript('tajweed.js').then(() => { TJ.v = window.TJ.v; tjShow(); }, () => { _tjl = null; }));
+function tjShow() { if (!document.querySelector('#view .mushaf, #view .verse')) return; if (!tjShow.want) return; if (fol.on || aud.on || !$('#sheet').hidden || (quiz && !quiz.done)) { setTimeout(tjShow, 1500); return; } tjShow.want = false; route(); }
 const TJ_AR = ['غنّة', 'إدغام بغنّة', 'إدغام بلا غنّة', 'إدغام متجانسين', 'إدغام متقاربين', 'إدغام شفوي', 'إخفاء', 'إخفاء شفوي', 'إقلاب', 'مدّ حركتان (الألف والواو والياء الصغيرة)', 'مدّ جائز ٢ أو ٤ أو ٦ (عارض / لين)', 'مدّ واجب متصل (٤–٥)', 'مدّ واجب منفصل (٤–٥)', 'مدّ لازم ٦ حركات', 'قلقلة', 'همزة وصل', 'لام شمسية', 'حرف لا يُنطق', 'تفخيم (حروف الاستعلاء)'];
 const TJ_SAMPLE = ['نّ', 'نْ', 'نْ', 'تْ', 'لْ', 'مْ', 'نْ', 'مْ', 'نْ', 'ا', 'ي', 'ء', 'ء', 'آ', 'دْ', 'ٱ', 'ل', 'ا', 'ط'];
 /* الألوان على طريقة مصحف التجويد (دار المعرفة): أخضر = غنّة (إدغام بغنّة، إخفاء، إقلاب)؛ رمادي = ما لا يُلفظ (إدغام بلا غنّة، لام شمسية…)؛ أحمر غامق = مدّ لازم ٦؛ أحمر وردي = مدّ واجب ٤–٥؛ أحمر برتقالي = مدّ جائز ٢/٤/٦؛ كمّوني = مدّ حركتان؛ أزرق غامق = تفخيم؛ أزرق فاتح = قلقلة */
@@ -186,6 +190,7 @@ function applyTj() {
 const _tjc = {};
 function tjCls(g) {
   if (_tjc[g]) return _tjc[g];
+  if (!TJ.v) { tjShow.want = true; tjLoad(); return []; }
   const len = Q.ayas[g][2].length, a = new Int8Array(len).fill(-1), v = TJ.v[g];
   for (let k = 0; k < v.length; k += 3) for (let x = v[k + 1]; x < v[k + 2] && x < len; x++) a[x] = v[k];
   // تفخيم: حروف الاستعلاء (خ ص ض غ ط ق ظ) وحركاتها حيث لا حكم آخر عليها
@@ -1589,5 +1594,4 @@ load(); applyTj();
 window.addEventListener('hashchange', route);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', route); else route(); // après le chargement de tous les modules
 ghPull(true);
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });

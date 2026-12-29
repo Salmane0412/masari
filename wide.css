@@ -52,3 +52,12 @@
   .wl-salat{font-size:2.6vw}.wl-salat div{font-size:2.6vw;padding-block:2.5vh}.wl-salat b{font-size:4.2vw}
   .wl-cards{grid-template-columns:1fr;align-content:start}.wl-main{font-size:6.5vw}.wl-note,.wl-card li{font-size:3.4vw}
 }
+
+/* عمودان (wide.js) */
+@media (min-width:1240px) and (min-height:521px){
+  .twocol #top,.twocol #view{max-width:1240px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+  .cols>div{min-width:0}
+  .cols>div>section:first-child>h2:first-child{margin-top:8px}
+  .cols .tiles{grid-template-columns:repeat(2,1fr)}
+}

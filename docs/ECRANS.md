@@ -39,4 +39,4 @@ La page montre l'heure, les prières et le passage du jour. Les tâches sont mas
 Copie complète JSON dans `#/sync`. Le bouton CSV charge `exporter.js` (`EXPORTER.bundle(S)`) dès qu'il existe ; l'ajouter alors à `SHELL` dans `sw.js`.
 
 ## Tests
-`node tests/merge.test.js` et `tests/sync.pw.js` (GitHub simulé, plusieurs appareils, données inventées).
+`node tests/merge.test.js` et `tests/sync.pw.js` (GitHub simulé, plusieurs appareils, données inventées), `tests/update.pw.js` (cache et arrivée des mises à jour).
