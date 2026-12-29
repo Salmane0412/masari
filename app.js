@@ -1,5 +1,10 @@
 'use strict';
 /* Masari — suivi personnel de mémorisation et d'étude. Données stockées localement (localStorage). */
+// Passage à cette version : une ancienne index.html encore en cache ne charge pas sync.js. On la redemande une fois, à une adresse neuve.
+if (typeof ghPull === 'undefined' && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
+  let vu = true; try { vu = !!sessionStorage.getItem('masari.idx'); sessionStorage.setItem('masari.idx', '1'); } catch (e) { }
+  if (!vu) { location.replace(location.pathname + '?maj=' + Date.now() + location.hash); throw new Error('index.html ancienne : rechargement'); }
+}
 const Q = window.QDATA;
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
