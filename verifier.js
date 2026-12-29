@@ -14,7 +14,7 @@ const FILES = {
   V1: [], V2: [], V3: [], V4: [],
 };
 // Page d'un lot : la branche part de celle du lot C, ses fichiers sont donc admis aussi.
-const PAGE = { P2: 'weak', P4: 'export', P5: 'daily', P6: 'ics', P8: 'finstats', P9: 'nutri', P11: 'courses' };
+const PAGE = { P2: 'weak', P5: 'daily', P6: 'ics', P8: 'finstats', P9: 'nutri', P11: 'courses' };
 const FROM = { C17: 'C9', C19: 'C13' };
 for (const [p, n] of Object.entries(PAGE)) { FILES[p] = [`${n}ui.js`, `tests/${n}ui.test.js`]; FROM[p] = 'C' + p.slice(1); }
 if (!FILES[lot]) { console.error('Lot inconnu. Exemple : node verifier.js C2'); process.exit(2); }

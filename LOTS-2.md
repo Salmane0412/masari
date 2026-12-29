@@ -18,14 +18,13 @@ Codex écrit maintenant aussi la page de ses modules, dans un fichier `*ui.js` �
 | Lot | Fichier | Page |
 |---|---|---|
 | P2 | `weakui.js` | `views.weak` : la séance courte, avec un bouton vers le verset dans le Mushaf et « réussi / raté » |
-| P4 | `exportui.js` | `views.export` : choix des domaines, puis `download()` pour chaque fichier |
 | P5 | `dailyui.js` | `views.daily` : coucher, lever, énergie et une note sur un seul écran, puis la semaine repliée |
 | P6 | `icsui.js` | `views.agenda` : exporter les tâches, lire un fichier et montrer les événements avant tout ajout |
 | P8 | `finstatsui.js` | `views.finstats` : barres par mois et par catégorie en SVG, valeurs aussi écrites en texte |
 | P9 | `nutriui.js` | `views.nutri` : saisir une phrase, corriger les quantités, puis valider. Rien n'est ajouté sans validation |
 | P11 | `coursesui.js` | `views.courses` : prochain épisode, reprise, heures de la semaine |
 
-Les quiz, la veille et les listes DNS ont déjà leur place : pas de page à écrire pour C10, C12 et C13.
+L'export, les quiz, la veille et les listes DNS ont déjà leur place : pas de page à écrire pour C4 (page `#/sync`), C10, C12 et C13.
 
 ## C14 — Bilan de la semaine
 - **Fichiers** : `bilan.js`, `tests/bilan.test.js`.
