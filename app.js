@@ -637,7 +637,11 @@ function followEval(exp, heard, from, owner, edges) {
   // أما إن وقعت بين جملتين مسموعتين فالتعرّف كثيرًا ما يُسقطها هناك: «للتحقق» لا «خطأ»
   const junction = (a, b) => { if (edges) for (let i = a; i < b; i++) if (edges.has(i) && edges.has(i + 1)) return true; return false; };
   if (owner) for (let k = Math.max(from || 0, 2); k + 2 < exp.length; k++)
-    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') st[k] = junction(h1[k - 1], h0[k + 1]) ? 'chk' : 'bad';
+    if (st[k] !== 'ok' && st[k] !== 'bad' && owner[k - 1] === owner[k] && st[k - 2] === 'ok' && st[k - 1] === 'ok' && st[k + 1] === 'ok' && st[k + 2] === 'ok') {
+      // «لا إله إلا»: إن كان المسموع أقرب إلى هذه الكلمة منه إلى التي قبلها، فالساقطة هي التي قبلها، والفجوة قبل المسموع
+      const a = h1[k - 1], shift = wcost(exp[k], heard[a]) < wcost(exp[k - 1], heard[a]) ? 1 : 0;
+      st[k] = junction(a - shift, h0[k + 1]) ? 'chk' : 'bad';
+    }
   return { st, p, reps, sims };
 }
 /* المؤكَّد (نتائج نهائية) يحدّد الأخطاء؛ المؤقّت يُظهر التقدّم فقط ولا يُخطّئ أحدًا */
