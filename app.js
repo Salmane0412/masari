@@ -1531,7 +1531,7 @@ document.addEventListener('click', e => {
     case 'gh-push': ghPush(true); break;
     case 'gh-pull': ghPull(false); break;
     case 'export': download(`masari-backup-${t}.json`, JSON.stringify(syncFull()), 'application/json'); break;
-    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟' + (ghReady() ? ' الجهاز مربوط: ستعود بياناتك من GitHub عند المزامنة.' : ''))) { SDB.snap('قبل المسح', syncFull()); localStorage.removeItem(KEY); load(); go('#/today'); } break;
+    case 'reset': if (confirm('مسح كل بيانات مساري من هذا الجهاز؟' + (ghReady() ? ' الجهاز مربوط: ستعود بياناتك من GitHub عند المزامنة.' : ''))) { SDB.snap('قبل المسح', syncFull()); localStorage.removeItem(KEY); syncReset(); load(); go('#/today'); } break;
   }
 });
 document.addEventListener('change', e => {

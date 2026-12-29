@@ -23,6 +23,9 @@ const SDB = (() => {
     get: k => run('kv', 'readonly', s => s.get(k)).catch(() => null),
     del: k => run('kv', 'readwrite', s => s.delete(k)).catch(() => { }),
     put: (k, v) => run('kv', 'readwrite', s => s.put(v, k)).then(() => true, () => false),
+    // النسخ الاحتياطية لعمل لم يتسع له التخزين: واحدة لكل نافذة (u:…)
+    debts: () => run('kv', 'readonly', s => s.getAll(IDBKeyRange.bound('u:', 'u;'))).catch(() => []),
+    sweep: drop => run('kv', 'readwrite', s => { const q = s.openCursor(IDBKeyRange.bound('u:', 'u;')); q.onsuccess = () => { const c = q.result; if (!c) return; if (drop(c.value, c.key)) c.delete(); c.continue(); }; }).catch(() => { }),
     snaps: () => run('snap', 'readonly', s => s.getAll()).then(a => a.reverse(), () => []),
     async snap(why, data, conflicts) {
       let t = Date.now(); const all = await this.snaps(); if (all[0] && all[0].t >= t) t = all[0].t + 1;
@@ -140,7 +143,8 @@ const ghPush = manual => ghSync(!!manual), ghPull = quiet => ghSync(!quiet);
 
 /* ---------- نافذتان مفتوحتان على الجهاز نفسه (الويب وتطبيق سطح المكتب يتشاركان التخزين) ---------- */
 /* كل نسخة تحمل _vv: كم كتابة تشمل من كل نافذة. به نعرف يقينًا، مهما تأخر الحدث أو انقلب ترتيبه، هل النسخة الواصلة
-   مشمولة عندنا (تُهمل)، أو تشمل ما عندنا (تُؤخذ)، أو كُتبت بالتوازي (تُدمج من النسخة المشتركة نفسها). */
+   مشمولة عندنا (تُهمل)، أو تشمل ما عندنا (تُؤخذ)، أو كُتبت بالتوازي (تُدمج من النسخة المشتركة نفسها).
+   at: ‏updatedAt وقت كتابتنا؛ إن خالفه فالكاتب إصدار قديم لا يعرف _vv (انظر tabWho). z: وقت آخر «مسح كل شيء». */
 const DAY = 864e5, VV0 = { f: 0, n: {} };
 const vvAge = id => +id.split('.')[0], vvCnt = (v, id) => vvAge(id) <= v.f ? Infinity : v.n[id] || 0; // f: ما قبله مشمول كله
 const vvIds = (a, b) => [...new Set([...Object.keys(a.n), ...Object.keys(b.n)])];
@@ -148,35 +152,65 @@ const vvLe = (a, b) => vvIds(a, b).every(i => vvCnt(a, i) <= vvCnt(b, i));
 const vvEq = (a, b) => vvLe(a, b) && vvLe(b, a);
 const vvMeet = (a, b) => { const o = { f: Math.min(a.f, b.f), n: {} }; vvIds(a, b).forEach(i => { const c = Math.min(vvCnt(a, i), vvCnt(b, i)); if (c && c !== Infinity) o.n[i] = c; }); return o; };
 const vvJoin = (a, b) => { const o = { f: Math.max(a.f, b.f), n: {} }; vvIds(a, b).forEach(i => { const c = Math.max(vvCnt(a, i), vvCnt(b, i)); if (c !== Infinity) o.n[i] = c; }); return o; };
-const vvSum = v => Object.values(v.n).reduce((x, y) => x + y, 0);
-const tab = { id: '', n: 0, vv: VV0, state: null, text: '', hist: [], inbox: [], owed: false, told: false }; // state: ما عندنا بلا التعديلات غير المحفوظة
+const vvSum = v => Object.entries(v.n).reduce((x, [k, y]) => k.includes('~') ? x : x + y, 0);
+const tab = { id: '', n: 0, vv: VV0, state: null, text: '', hist: [], inbox: [], olds: {}, z: 0, owed: false, told: false, key: 'u:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) }; // state: ما عندنا بلا التعديلات غير المحفوظة
 const tabNew = () => { tab.id = Math.max(Date.now(), tab.vv.f + 1) + '.' + Math.random().toString(36).slice(2, 7); tab.n = 0; };
+// الحالة عند متّجه معيّن: محفوظة، أو يُعاد بناؤها من حالتين يجتمعان فيه (يلزم حين يكتب إصدار قديم فوق كتابتنا)
+const tabAt = (m, deep = 3) => {
+  const h = tab.hist.find(k => vvEq(k.vv, m)); if (h || !deep) return h ? h.state : null;
+  const L = tab.hist.filter(k => vvLe(k.vv, m));
+  for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (vvEq(vvJoin(L[i].vv, L[j].vv), m)) { const b = tabAt(vvMeet(L[i].vv, L[j].vv), deep - 1); if (b) return MERGE.merge(b, L[i].state, L[j].state).state; }
+  return null;
+};
 const tabKeep = (vv, state) => { if (tab.hist.some(h => vvEq(h.vv, vv))) return; tab.hist.push({ vv, state }); if (tab.hist.length > 12) tab.hist.shift(); };
 const tabParse = t => { try { const o = JSON.parse(t); return syncValid(o) ? o : null; } catch (e) { return null; } };
-const tabVV = o => o._vv && o._vv.n ? o._vv : null;
+const tabHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+// هوية نسخة: كتبناها نحن، أو كتبها إصدار قديم مفتوح بجانبنا. القديم يعيد كتابة كل ما حمّله عند فتحه، فكل كتابة له تشمل كتاباته السابقة:
+// نعدّه نافذة واحدة، عدّادها updatedAt، فتأخذ كل النوافذ الهوية نفسها ولا تُحسب زيادة مرتين.
+function tabWho(o) {
+  const v = o._vv && o._vv.n ? o._vv : null; if (v && (v.at === undefined || v.at === o.updatedAt)) return { vv: { f: v.f, n: v.n }, z: v.z || 0, old: false };
+  const raw = v ? JSON.stringify(v) : '', last = tab.olds[raw], text = JSON.stringify(o), u = o.updatedAt || 0, F = tab.vv.f, d = Math.floor((u || Date.now()) / DAY) * DAY;
+  if (last && last.text === text) return last.who;
+  const c = !u ? 1 : last && last.u === u ? last.c + 0.001 : u;
+  const id = (d <= F && (u > F || !u) ? F + 1 : d) + '.~' + tabHash(u ? raw : text), one = { f: 0, n: { [id]: c } };
+  const who = { vv: vvJoin(vvJoin(v || VV0, last && u && u >= last.u ? last.who.vv : VV0), one), z: 0, old: true };
+  if (!last || u >= last.u) tab.olds[raw] = { u, c, text, who };
+  return who;
+}
 function tabInit() {
   try { tab.text = localStorage.getItem(KEY) || ''; } catch (e) { }
-  tab.state = MERGE.clone(S); tab.vv = tabVV(S) || VV0; tab.hist = []; tabKeep(tab.vv, tab.state);
-  SDB.get('unsaved').then(u => { if (!u || !syncValid(u)) return; tab.inbox.push({ vv: tabVV(u) || VV0, state: u }); tab.owed = true; syncTabAdopt(); }); // عمل لم يتسع له التخزين قبل الإغلاق
+  const w = tabWho(S); tab.state = MERGE.clone(S); tab.vv = w.vv; tab.z = w.z; tab.hist = []; tabKeep(tab.vv, tab.state);
+  SDB.debts().then(L => { // عمل لم يتسع له التخزين قبل الإغلاق
+    const M = L.filter(syncValid).map(state => ({ ...tabWho(state), state })); if (!M.length) return;
+    tab.inbox.push(...M.filter(x => !tabHas(x))); if (tab.inbox.length) tab.owed = true; else tabSweep(); syncTabAdopt();
+  });
+}
+const tabHas = x => (!x.old && x.z < tab.z) || (x.z <= tab.z && vvLe(x.vv, tab.vv));
+const tabSweep = () => { const vv = tab.vv, z = tab.z; return SDB.sweep(o => { const w = tabWho(o); return (!w.old && w.z < z) || vvLe(w.vv, vv); }); }; // ما كُتب فعلًا لا يحتاج نسخة احتياطية
+function syncReset() { // «مسح كل شيء»: كل ما كُتب قبله، في أي نافذة أو نسخة احتياطية، صار ملغى
+  const t = Math.max(Date.now(), tab.vv.f + 1, ...Object.keys(tab.vv.n).map(vvAge)); tab.vv = { f: t, n: {} }; tab.z = t; tab.state = null; tab.text = ''; tab.hist = []; tab.inbox = []; tab.owed = false;
+  return SDB.sweep(() => true);
 }
 function tabHear(text) { // نسخة وصلت: من حدث أو من قراءة التخزين
   if (!text || text === tab.text) return; const state = tabParse(text); if (!state) return;
-  const vv = tabVV(state) || { f: 0, n: { [Date.now() + '.' + Math.random()]: 1 } };
-  if (vvLe(vv, tab.vv)) { tabKeep(vv, state); return; }
-  if (tab.inbox.some(x => vvEq(x.vv, vv))) return;
-  tab.inbox.push({ vv, state });
+  const w = tabWho(state), vv = w.vv;
+  if (tabHas(w)) { if (w.old || w.z === tab.z) tabKeep(vv, state); return; }
+  if (tab.inbox.some(x => x.z === w.z && vvEq(x.vv, vv))) return;
+  tab.inbox.push({ ...w, state });
 }
 function tabPull() { // يجعل S شاملًا كل ما كتبته النوافذ الأخرى
   let t = null; try { t = localStorage.getItem(KEY); } catch (e) { }
   if (t !== tab.text) { tabHear(t); if (t) tab.text = t; }
   if (!tab.inbox.length) return false;
   if (!tab.state) { tab.state = MERGE.clone(S); tabKeep(tab.vv, tab.state); }
-  const L = tab.inbox.splice(0).sort((a, b) => vvSum(b.vv) - vvSum(a.vv)); let took = false; L.forEach(x => tabKeep(x.vv, x.state));
+  const L = tab.inbox.splice(0).sort((a, b) => b.z - a.z || vvSum(b.vv) - vvSum(a.vv)); let took = false;
+  if (L[0].z > tab.z) { const x = L[0]; S = MERGE.clone(x.state); tab.state = x.state; tab.vv = x.vv; tab.z = x.z; tab.hist = []; tab.owed = false; took = true; } // مُسح كل شيء في نافذة أخرى
+  L.forEach(x => { if (x.old || x.z === tab.z) tabKeep(x.vv, x.state); });
   L.forEach(x => {
-    if (vvLe(x.vv, tab.vv)) return; took = true; let next = x.state;
+    if (tabHas(x)) return; took = true; let next = x.state;
     if (!vvLe(tab.vv, x.vv)) {
-      const m = vvMeet(tab.vv, x.vv), h = tab.hist.find(k => vvEq(k.vv, m));
-      next = MERGE.merge(h ? h.state : null, tab.state, x.state, h ? undefined : vvSum(tab.vv) >= vvSum(x.vv) ? 'a' : 'b').state; tab.owed = true;
+      const h = tabAt(vvMeet(tab.vv, x.vv));
+      next = MERGE.merge(h, tab.state, x.state, h ? undefined : vvSum(tab.vv) >= vvSum(x.vv) ? 'a' : 'b').state; tab.owed = true;
     }
     S = MERGE.sameState(S, tab.state) ? MERGE.clone(next) : MERGE.merge(tab.state, S, next).state;
     tab.vv = vvJoin(tab.vv, x.vv); tab.state = next; tabKeep(tab.vv, next);
@@ -187,21 +221,21 @@ function tabPull() { // يجعل S شاملًا كل ما كتبته النوا�
 function syncWrite(strict) { // الكتابة الوحيدة في masari.v1
   tabPull(); if (!tab.id || Date.now() - vvAge(tab.id) > DAY || vvAge(tab.id) <= tab.vv.f) tabNew(); // ساعة صُحّحت إلى الوراء لا تجعل كتابتنا تبدو قديمة
   const f = Math.max(tab.vv.f, Date.now() - 8 * DAY), vv = vvJoin({ f, n: { [tab.id]: ++tab.n } }, tab.vv);
-  S._vv = vv; const text = JSON.stringify(S);
+  S._vv = { ...vv, at: S.updatedAt, z: tab.z || undefined }; const text = JSON.stringify(S);
   try { localStorage.setItem(KEY, text); } catch (e) {
     if (!tab.told) { tab.told = true; toast('التخزين ممتلئ: لم يُحفظ آخر تعديل بعد. لا تمسح بيانات المتصفح، وصدّر نسخة احتياطية.'); }
-    if (!strict) { tab.owed = true; const st = JSON.parse(text); tabKeep(vv, st); SDB.put('unsaved', st); }
+    if (!strict) { tab.owed = true; const st = JSON.parse(text); tabKeep(vv, st); SDB.put(tab.key, st); }
     return false;
   }
   tab.vv = vv; tab.state = JSON.parse(text); tab.text = text; tabKeep(vv, tab.state);
-  if (tab.owed || tab.told) SDB.del('unsaved'); tab.owed = tab.told = false; return true;
+  if (tab.owed || tab.told) tabSweep(); tab.owed = tab.told = false; return true;
 }
 function tabSettle() { // دين للتخزين: دمج أو تعديل لم يُكتب
-  if (!tab.owed) return; if (MERGE.sameLoose(S, tabParse(tab.text) || {})) { tab.owed = false; SDB.del('unsaved'); return; }
+  if (!tab.owed) return; if (MERGE.sameLoose(S, tabParse(tab.text) || {})) { tab.owed = false; tabSweep(); return; }
   syncWrite();
 }
 function syncTabAdopt() { if (syncBusy()) return; const took = tabPull(); tabSettle(); if (took) syncShow(); }
-const tabFresh = () => { if (!syncBusy()) { syncTabAdopt(); return true; } let t = null; try { t = localStorage.getItem(KEY); } catch (e) { } tabHear(t); return !tab.inbox.some(x => !vvLe(x.vv, tab.vv)); };
+const tabFresh = () => { if (!syncBusy()) { syncTabAdopt(); return true; } let t = null; try { t = localStorage.getItem(KEY); } catch (e) { } tabHear(t); return !tab.inbox.some(x => !tabHas(x)); };
 addEventListener('storage', e => {
   if (e.key === GKEY && e.newValue) { try { Object.assign(gh, JSON.parse(e.newValue)); } catch (x) { } return; }
   if (e.key !== KEY || !e.newValue) return;
