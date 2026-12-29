@@ -298,7 +298,7 @@ views.today = () => {
   ${c.remaining ? `<details class="more"><summary>الإضافي · ${P.extraList.length ? P.extraList.length + ' مقترح' : 'لا مقترح اليوم'}</summary>${extraHtml(P, row, loc)}</details>` : ''}
   <h2>الجسم والعادات</h2><div class="rows">${body}</div>
   ${bRows ? `<h2>الكتب والمتون</h2><div class="rows">${bRows}</div>` : ''}
-  ${weak.length ? `<details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
+  ${weak.length ? `<div class="rows"><a class="row" href="#/weak" style="text-decoration:none;color:inherit"><span class="main"><span class="t">جلسة تثبيت الآيات</span><span class="m">حتى خمس آيات من مواضع التثبيت</span></span><span class="go">‹</span></a></div><details class="more"><summary>مواضع التثبيت · ${weak.length} آية</summary><div class="rows">${weak.slice(0, 5).map(g => `<div class="row"><span class="main"><span class="t ar">${refOf(g)}</span><span class="m">أخطاء: ${S.errors[g].n}${S.errors[g].last ? ' · آخرها ' + fmtD(S.errors[g].last) : ''}</span></span></div>`).join('')}</div></details>` : ''}
   <details class="more"><summary>الحفظ بالأرباع · ${P.newList.length}</summary><div class="sub">على هذه القائمة والمراجعات أدناه يُحتسب فتح الهاتف.</div><div class="rows">${doneNew + todayU.map(i => newRow(i, '')).join('') + lateU.map(i => newRow(i, 'استدراك · ')).join('') || `<div class="empty">${dayKindMsg(P)}</div>`}</div></details>
   <details class="more"><summary>المراجعات المستحقة · ${revAll.length}</summary>${testBtn}<div class="rows">${revDone + revAll.join('') || (testBtn ? '' : '<div class="empty">لا مراجعة مستحقة.</div>')}</div></details>
   ${pin}</details>`;
@@ -463,7 +463,10 @@ views.mushaf = a => {
 function mpGo(p, hl) { p = Math.min(604, Math.max(1, +p || 1)); MP.hl = hl === undefined ? -1 : hl; go('#/mushaf/' + p); }
 function mpAfterRender() {
   if (window.wirdMark) wirdMark();
-  if (MP.hl >= 0) { const el = document.querySelector(`.verse[data-v="${MP.hl}"]`); if (el) { el.classList.add('hl'); setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } MP.hl = -1; }
+  // الآية المطلوبة تبقى مظلَّلة حين تُعاد كتابة الصفحة نفسها (أول تحميل لألوان التجويد)
+  const again = MP.hl < 0 && MP.kept && MP.kept.h === location.hash;
+  if (MP.hl >= 0) { MP.kept = { h: location.hash, g: MP.hl, t: Date.now() }; MP.hl = -1; } else if (!again) MP.kept = null;
+  if (MP.kept) { const el = document.querySelector(`.verse[data-v="${MP.kept.g}"]`); if (el) { el.classList.add('hl'); if (!again || Date.now() - MP.kept.t < 3000) setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } }
   if (MP.startG >= 0) { const g = MP.startG; MP.startG = -1; setTimeout(() => { followStart(); if (fol.on) { fol.from = Math.max(0, fol.owner.indexOf(g)); fol.keep = []; folStatus('🎙 اقرأ من ' + refOf(g)); } }, 400); }
 }
 function mpIndex() { if (!MP.idx) MP.idx = Q.ayas.map(a => normAr(a[2]).replace(/\s+/g, ' ')); return MP.idx; }
@@ -1320,7 +1323,7 @@ views.plan = views.prog;   // صفحة واحدة للخطة: لا تكرار ب
 
 /* ---------- routeur ---------- */
 const TABS = [['today', '☀', 'اليوم'], ['plan', '▤', 'الخطة'], ['map', '▦', 'الحفظ'], ['library', '☰', 'العلم'], ['more', '☺', 'أنا']];
-const tabOf = n => ({ sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
+const tabOf = n => ({ weak: 'today', sync: 'more', wall: 'more', tgbot: 'more', mushaf: 'map', salat: 'today', phone: 'more', pin: 'more', fin: 'more', ideas: 'more', tasks: 'more', lesson: 'library', books: 'library', book: 'library', library: 'library', faidas: 'more', study: 'library', course: 'library', career: 'more', print: 'more', code: 'more', quiz: 'more', tests: 'more', stats: 'more', health: 'more', prog: 'plan', reco: 'more', urge: 'more', guide: 'more', gym: 'more', gymsess: 'more', focus: 'more', lock: 'more', settings: 'more' }[n] || n);
 // عنوان غير معروف (رابط قديم أو خطأ في الكتابة): رسالة واضحة بدل فتح «اليوم» بصمت
 const known = (name, a, b) => name === 's' ? (a === 'q' ? !!UI[b] : a === 'b' && S.books.some(x => b && b.startsWith(x.id + ':') && x.portions[+b.split(':')[1]])) : Object.prototype.hasOwnProperty.call(views, name) && name !== 'session';
 const unknownHtml = () => `<div class="hero-title">الصفحة غير موجودة</div><div class="sub">هذا الرابط لا يقابل أي صفحة في مساري. بياناتك لم تتغيّر.</div><div class="btns" style="margin-top:14px"><a class="btn pri" href="#/today">اليوم</a><a class="btn" href="#/more" style="color:inherit;text-decoration:none">كل الصفحات</a></div>`;
