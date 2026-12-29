@@ -12,8 +12,7 @@
   const ymLabel = ym => `${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
   const shiftYm = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
   let ym = todayStr().slice(0, 7), q = '', fCat = '', fAcc = '', csvRows = null;
-  const back = (h = '#/fin') => `<a class="btn sm iconbtn" href="${h}" aria-label="رجوع">${ic('back', 20)}</a>`;
-  const head = (title, s, h) => `<div class="sess-h">${back(h)}<div class="tt"><b style="font-size:20px">${title}</b>${s ? `<span class="sub">${s}</span>` : ''}</div></div>`;
+  const head = (title, s) => `<div class="sess-h"><div class="tt"><b style="font-size:20px">${title}</b>${s ? `<span class="sub">${s}</span>` : ''}</div><a class="hlink" href="#/fin">ملخص المال</a></div>`;
   const opt = (v, l, cur) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`;
   const num = id => { const v = String(($('#' + id) || {}).value || '').replace(/\s/g, '').replace(',', '.'); return v === '' ? NaN : +v; };
   const val = id => String(($('#' + id) || {}).value || '').trim();
