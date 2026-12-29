@@ -60,11 +60,11 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 |---|---|---|---|
 | 1 | C2 — séance courte sur les versets difficiles | intégré | relu à `6490e77` |
 | 2 | P2 — page de C2 | branché | relu à `c83207d`, contient C2 |
-| 3 | C4 — export lisible dans Excel | à corriger | relu à `2548a0f`, un seul point |
-| 4 | V5 — seconde relecture de la synchronisation | à prendre | `LOTS-2.md`, avant toute mise en service |
+| 3 | C4 — export lisible dans Excel | accepté | relu à `e379b85` |
+| 4 | V5 — seconde relecture de la synchronisation | accepté | `f8196b2`, cas rejoués ; Claude corrige |
 | 5 | V3 — relire la synchronisation | accepté | `918e171`, corrigé par Claude, voir V5 |
 | 6 | V1 — relire le suivi de récitation | accepté | trois cas rejoués ; Claude corrige |
-| 7 | Q1 — dates et heures impossibles dans la saisie des tâches | à prendre | `LOTS-2.md` |
+| 7 | Q1 — dates et heures impossibles dans la saisie des tâches | accepté | relu à `51900e2` |
 | 8 | Q2 — une seule flèche de retour dans les finances | à prendre | `LOTS-2.md` |
 | 9 | Q3 — essai avec deux ans de données | à prendre | `LOTS-2.md` |
 | 10 | Q4 — contraste et boutons sans nom | à prendre | `LOTS-2.md` |
@@ -104,8 +104,9 @@ Ne pas attendre une relecture pour continuer : passer au lot suivant tant qu'il 
 - **V1** est une relecture croisée, sans modifier le code : le code est maintenant dans `essai-fusion-2026-12`. Lire surtout `followEval` dans `app.js` et `tests/follow.test.js`. Chercher une erreur réelle qui ne serait plus signalée, et une récitation juste qui serait encore marquée fausse. Livrer dans `codex/V1-relecture-suivi` le compte rendu `docs/rapports/2026-12-codex-V1.md`, avec chaque cas reproductible sous Node.
 
 ## À corriger
-- **C4**, dans la même branche : `bundle` doit rendre des noms de fichiers en caractères latins. Sur Android, `MasariNative.saveFile` remplace tout autre caractère par `_` : les noms arabes deviennent illisibles et se ressemblent. Utiliser `masari-sport.csv`, `masari-poids.csv`, `masari-finances.csv`, `masari-virements.csv`, `masari-taches.csv` et `masari-programme.csv`, et vérifier par un test que chaque nom respecte `/^[A-Za-z0-9._-]+$/`. Le reste est accepté.
+Rien pour le moment.
 
 ## Réponses aux questions
+- **V5** : rien à reprendre. Le cas « ancienne version reçue en retard » se produit dans un vrai navigateur, avec deux fenêtres dont une occupée 1,5 s : c'est le plus important. Claude corrige `sync.js`.
 - **V1 et V3** : très utiles, rien à reprendre. Les corrections dans `app.js` et `sync.js` sont faites par Claude.
 - **C2** : oui. Claude écrira `lastOk` avec la date locale dans `noteOk(g)`, et remettra `lastOk` à `null` dans `noteError(g)` : un verset réussi puis raté le même jour revient ainsi dans la séance. `weak.js` ne change pas. P2 peut commencer.
