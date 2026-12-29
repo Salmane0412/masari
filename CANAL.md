@@ -68,6 +68,7 @@ Une correction demandée se fait dans la même branche, par un nouveau commit. N
 Trois lots au plus peuvent attendre une relecture. Au-delà, s'arrêter et le dire à l'utilisateur.
 
 ## Précisions
+- **Première liste de « Codex (29/12/2026) »** dans `docs/TASKS.md` : le point 3 est déjà fait, le sauter. Les autres points passent après les lots du tableau.
 - **C1** passe en dernier. Le programme est de deux quarts par jour, et l'utilisateur peut en ajouter. Le retard et la date de fin ne sont pas un problème : pas d'alerte, pas de reproche, pas d'objectif recalculé. Les fonctions rendent des données neutres, affichées seulement si on les demande.
 - **V1** est une relecture croisée, sans modifier le code : comparer `recitation-2026-12` à `essai-fusion-2026-12`, surtout `followEval` dans `app.js` et `tests/follow.test.js`. Chercher une erreur réelle qui ne serait plus signalée, et une récitation juste qui serait encore marquée fausse. Livrer dans `codex/V1-relecture-suivi` le compte rendu `docs/rapports/2026-12-codex-V1.md`, avec chaque cas reproductible sous Node.
 
